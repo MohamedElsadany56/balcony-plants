@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>البريد بورد بعد التصحيح 3D</title>
+<meta name="claude:search" content="نموذج ثلاثي الأبعاد للبريد بورد الحقيقي بعد تصحيح التوصيلات: NodeMCU على الشمال، مقسّم جهد بثلاث مقاومات، ترمينال 8 خانات لحساسين HW-824 بكابلات CAT5، مقاومات pull-up، وأسلاك ملوّنة للأردوينو أونو (8 و9 كهربا، A4 وA5 وD6 وD7 بيانات، D3 للـNodeMCU D5). أخضر SDA، أصفر SCL، برتقالي كهربا.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#121519,#e8eaed);--mut:light-dark(#5b6470,#9aa4b0);--line:light-dark(#e2e5e9,#272c34);--card:light-dark(#f5f6f8,#161a20);--acc:light-dark(#0a5cff,#6f9bff);--warn:#e69a00;--bad:#e6261f;--v:#ff7a00;--g:#1f9d4a;--t:#2f6fe4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.15;margin:0 0 .4em;font-weight:700}h1{font-size:clamp(28px,5vw,42px)}h2{font-size:clamp(21px,3vw,28px)}
+main{max-width:1240px;margin:0 auto;padding:0 16px}section{padding:26px 0;border-top:1px solid var(--line)}
+code{font-family:ui-monospace,monospace;direction:ltr;unicode-bidi:isolate}
+.sw{display:inline-block;width:18px;height:10px;border-radius:3px;vertical-align:middle;margin-inline-end:6px;border:1px solid #0003}
+.sw.v{background:var(--v)}.sw.t{background:var(--t)}.sw.d{background:var(--g)}.sw.g{background:repeating-linear-gradient(90deg,#fff 0 5px,var(--g) 5px 9px)}.sw.k{background:repeating-linear-gradient(90deg,#fff 0 5px,var(--v) 5px 9px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{padding:26px 0 12px}header p{color:var(--mut);max-width:72ch;margin:0}
+#stage{position:relative;direction:ltr;height:clamp(480px,76vh,860px);border-radius:14px;background:light-dark(#e9eef3,#11161d);overflow:hidden;touch-action:none}
+#stage canvas{display:block}.lr{position:absolute;inset:0}
+.lb{left:0;top:0;pointer-events:none;direction:rtl;font:600 12.5px/1.25 "IBM Plex Sans Arabic",system-ui,sans-serif;background:light-dark(#ffffffee,#0e1116ee);color:var(--ink);border:1px solid var(--line);border-inline-start:4px solid var(--n,var(--acc));padding:3px 8px;border-radius:6px;white-space:nowrap;transition:opacity .2s}
+.lb.t{font-size:14px;font-weight:700;--n:var(--ink)}.lb.w{--n:var(--bad)}.lb.mu{color:var(--mut);--n:var(--line)}
+.lr.off .lb{display:none!important}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 0 6px}.grp{display:flex;flex-wrap:wrap;gap:6px}
+.bar button{font:600 14px "IBM Plex Sans Arabic",sans-serif;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.bar button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar button:focus-visible,.tg input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tg{display:flex;align-items:center;gap:8px;font-weight:600;min-height:44px;cursor:pointer}.tg input{width:20px;height:20px}
+.hint{color:var(--mut);font-size:14px;margin:0}.err{padding:24px;direction:rtl}
+.lb.x{--n:var(--bad);color:var(--bad)}.lb.s{font-size:10.5px;padding:1px 5px}
+.lr{z-index:1}.pad{position:absolute;left:12px;bottom:12px;z-index:10;display:grid;grid-template-columns:repeat(3,44px);gap:6px;padding:8px;border-radius:14px;background:light-dark(#ffffffd9,#0e1116d9);border:1px solid var(--line);direction:ltr;user-select:none;-webkit-user-select:none}
+.pad button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 18px/1 system-ui,sans-serif;cursor:pointer;touch-action:none;padding:0}
+.pad button:active,.pad button.hold{background:var(--ink);color:var(--bg)}
+.pad button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pad .cap{grid-column:1/-1;text-align:center;font:600 12px "IBM Plex Sans Arabic",sans-serif;color:var(--mut);direction:rtl}
+.pad.min>*:not(.tgl){display:none}.pad.min{grid-template-columns:44px}
+.mode{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;gap:6px;padding:6px;border-radius:999px;background:light-dark(#ffffffd9,#0e1116d9);border:1px solid var(--line);direction:rtl}
+.mode button{font:600 13px "IBM Plex Sans Arabic",sans-serif;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.mode button.on{background:var(--ink);color:var(--bg)}
+</style>
+<header>
+<h1>البريد بورد بعد التصحيح 3D</h1>
+<p>نفس الأماكن اللي عندك، بس بألوان ثابتة في الحساسين: <b>أخضر = SDA</b>، <b>أصفر = SCL</b>، <b>برتقالي = كهربا</b>، أحمر = 5V، أسود = GND، أزرق = بيانات من الـUno، رمادي = للـNodeMCU D5. اختار خط من تحت علشان يظهر لوحده.</p>
+<p class="hint" style="margin-top:8px"><b>ملحوظة:</b> حساس 1 = المكان A4/A5/D8 وعليه دلوقتي <b>الأصص الكبيرة</b>، وحساس 2 = المكان 6/7/D9 وعليه <b>الرفوف</b>. Sensor 1 = plug A4/A5/D8 (big pots), sensor 2 = plug 6/7/D9 (shelves).</p></header>
+<div id="stage" aria-label="نموذج ثلاثي الأبعاد للبريد بورد بعد تصحيح التوصيلات">
+ <div class="pad" id="pad">
+  <div class="cap">تحريك</div>
+  <button data-a="rl" title="لف شمال (Q)" aria-label="لف شمال">⟲</button><button data-a="up" title="لقدام (W أو ↑)" aria-label="حرك لقدام">↑</button><button data-a="rr" title="لف يمين (E)" aria-label="لف يمين">⟳</button>
+  <button data-a="lt" title="شمال (A أو ←)" aria-label="حرك شمال">←</button><button data-a="dn" title="لورا (S أو ↓)" aria-label="حرك لورا">↓</button><button data-a="rt" title="يمين (D أو →)" aria-label="حرك يمين">→</button>
+  <div class="cap">ميل وتقريب</div>
+  <button data-a="tu" title="بص من فوق أكتر (R)" aria-label="ميّل لفوق">⤒</button><button data-a="zi" title="قرّب (+)" aria-label="قرّب">+</button><button data-a="td" title="بص من الجنب أكتر (F)" aria-label="ميّل لتحت">⤓</button>
+  <button data-a="ys" title="ارفع الكاميرا (Z)" aria-label="ارفع الكاميرا">▲</button><button data-a="zo" title="بعّد (−)" aria-label="بعّد">−</button><button data-a="yd" title="نزّل الكاميرا (X)" aria-label="نزّل الكاميرا">▼</button>
+  <button data-a="reset" title="رجوع للبداية (0)" aria-label="رجوع للبداية" style="grid-column:1/3;width:auto;font-size:14px;font-family:'IBM Plex Sans Arabic',sans-serif">رجوع</button><button class="tgl" data-a="min" title="إخفاء/إظهار الأزرار" aria-label="إخفاء أو إظهار الأزرار">▾</button>
+ </div>
+ <div class="mode" id="mode"><button data-m="rot" class="on">السحب: لف</button><button data-m="pan">السحب: تحريك</button></div>
+</div>
+<div class="bar">
+ <div class="grp" id="views"><button data-v="top" class="on">من فوق</button><button data-v="angle">زاوية</button><button data-v="term">الترمينال قريب</button></div>
+ <div class="grp" id="nets"><button data-n="all" class="on">كل الخطوط</button><button data-n="v"><i class="sw" style="background:#e03131"></i>5V</button><button data-n="g"><i class="sw" style="background:#222"></i>GND</button><button data-n="s1"><i class="sw" style="background:#1f9d4a"></i>حساس 1</button><button data-n="s2"><i class="sw" style="background:#e6b800"></i>حساس 2</button><button data-n="t"><i class="sw" style="background:#2f6fe4"></i>بيانات للـNodeMCU</button></div>
+ <label class="tg"><input type="checkbox" id="lbls" checked> الأسماء</label>
+</div>
+<p class="hint"><b>تحريك الكاميرا:</b> بالماوس، الزرار الشمال يلف، واليمين (أو Shift مع الشمال) يحرك الكاميرا، والعجلة تقرّب وتبعّد. على الموبايل: صباع يلف، وصباعين يحركوا ويقرّبوا. واختار "السحب: تحريك" لو عايز صباع واحد يحرك. والأزرار اللي تحت على الشمال تحرك، وتلف، وتميّل، وتقرّب، وممكن تدوس عليها وتسيبها مضغوطة. ومن الكيبورد: الأسهم أو WASD للتحريك، وQ/E للف، وR/F للميل، و+/− للتقريب، وZ/X لرفع الكاميرا وتنزيلها، و0 للرجوع. الثقب بيتسمّى (عمود، صف): الأعمدة من 1 لـ63، والصفوف A لـE في النص التحتاني وF لـJ في النص الفوقاني. كل عمود من 5 ثقوب في نفس النص متوصل ببعضه.</p>
+
+<section>
+<style>
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.box{background:var(--card);border-radius:12px;padding:14px 16px}.box h3{margin:0 0 8px;font-size:17px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top}th{color:var(--mut);font-weight:600}
+.sw{display:inline-block;width:22px;height:8px;border-radius:3px;vertical-align:middle;margin-inline-end:6px}
+.note{border-inline-start:5px solid var(--bad);background:var(--card);padding:12px 16px;border-radius:0 12px 12px 0;margin-top:14px}
+</style>
+<h2>التوصيلات بعد التصحيح</h2>
+<div class="cols">
+<div class="box"><h3>الترمينال (صف J، من الشمال لليمين)</h3><table>
+<tr><th>خانة</th><th>سلك CAT5</th><th>الجمبر من البريد بورد</th></tr>
+<tr><td>1 (عمود 46)</td><td>أبيض أخضر · GND حساس 1</td><td><i class="sw" style="background:#222"></i>أسود لخط GND</td></tr>
+<tr><td>2 (عمود 48)</td><td>برتقالي · VCC حساس 1</td><td><i class="sw" style="background:#ff7a00"></i>برتقالي ← رجل <b>8</b></td></tr>
+<tr><td>3 (عمود 50)</td><td>أخضر · SDA حساس 1</td><td><i class="sw" style="background:#1f9d4a"></i>أخضر ← <b>A4</b></td></tr>
+<tr><td>4 (عمود 52)</td><td>أبيض برتقالي · SCL حساس 1</td><td><i class="sw" style="background:#e6b800"></i>أصفر ← <b>A5</b></td></tr>
+<tr><td>5 (عمود 54)</td><td>أبيض أخضر · GND حساس 2</td><td><i class="sw" style="background:#222"></i>أسود لخط GND</td></tr>
+<tr><td>6 (عمود 56)</td><td>برتقالي · VCC حساس 2</td><td><i class="sw" style="background:#ff7a00"></i>برتقالي ← رجل <b>9</b></td></tr>
+<tr><td>7 (عمود 58)</td><td>أخضر · SDA حساس 2</td><td><i class="sw" style="background:#1f9d4a"></i>أخضر ← رجل <b>6</b></td></tr>
+<tr><td>8 (عمود 60)</td><td>أبيض برتقالي · SCL حساس 2</td><td><i class="sw" style="background:#e6b800"></i>أصفر ← رجل <b>7</b></td></tr>
+</table></div>
+<div class="box"><h3>المقاومات (كلها 4.7k)</h3><table>
+<tr><th>مقاومة</th><th>من</th><th>لـ</th></tr>
+<tr><td>R1</td><td>(44، I) 5V</td><td>(50، I) SDA حساس 1</td></tr>
+<tr><td>R2</td><td>(44، H) 5V</td><td>(52، H) SCL حساس 1</td></tr>
+<tr><td>R6</td><td>(62، I) 5V</td><td>(58، I) SDA حساس 2</td></tr>
+<tr><td>R7</td><td>(62، H) 5V</td><td>(60، H) SCL حساس 2</td></tr>
+<tr><td>R3</td><td>(31، G) من رجل 3</td><td>(35، G)</td></tr>
+<tr><td>R4</td><td>(35، I)</td><td>(39، I)</td></tr>
+<tr><td>R5</td><td>(39، J)</td><td>خط GND فوق</td></tr>
+</table></div>
+<div class="box"><h3>الـUno والـNodeMCU</h3><table>
+<tr><th>من</th><th>لـ</th></tr>
+<tr><td><i class="sw" style="background:#e03131"></i>Uno 5V</td><td>خط + تحت (ومنه لخط + فوق)</td></tr>
+<tr><td><i class="sw" style="background:#222"></i>Uno GND</td><td>خط − تحت (ومنه لخط − فوق)</td></tr>
+<tr><td><i class="sw" style="background:#2f6fe4"></i>Uno 3</td><td>(31، H) أول R3</td></tr>
+<tr><td><i class="sw" style="background:#8a8f96"></i>رمادي (35، F)</td><td>(21، A) تحت رجل <b>D5</b></td></tr>
+<tr><td><i class="sw" style="background:#222"></i>(15، J) GND الـNodeMCU</td><td>خط − فوق</td></tr>
+<tr><td><i class="sw" style="background:#e03131"></i>خط + فوق</td><td>(44، J) و(62، J) للمقاومات</td></tr>
+<tr><td>الـNodeMCU</td><td>كهربا من الـUSB بتاعه بس. <b>Vin و3V3 مش متوصلين</b></td></tr>
+</table></div>
+</div>
+<div class="note"><b>القاعدة اللي تمنع اللخبطة:</b> في الحساسين، السلك <b>الأخضر</b> في الكابل يقابله جمبر <b>أخضر</b> رايح لـA4 أو 6، والسلك <b>الأبيض برتقالي</b> يقابله جمبر <b>أصفر</b> رايح لـA5 أو 7. وعند رأس الحساس: الأخضر على رجل <b>4</b>، والأبيض برتقالي على رجل <b>3</b>.</div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+{
+const st=document.getElementById('stage');
+if(!window.THREE||!THREE.OrbitControls||!THREE.CSS2DRenderer){st.innerHTML='<p class="err">الموديل ما اتحملش. جرب تفتح الصفحة تاني.</p>';}
+else{
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const V=a=>new THREE.Vector3(a[0],a[1],a[2]);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(36,st.clientWidth/st.clientHeight,.1,900);
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(2,devicePixelRatio||1));ren.setSize(st.clientWidth,st.clientHeight);st.appendChild(ren.domElement);
+const lr=new THREE.CSS2DRenderer();lr.setSize(st.clientWidth,st.clientHeight);lr.domElement.className='lr';st.appendChild(lr.domElement);
+const ctl=new THREE.OrbitControls(cam,lr.domElement);ctl.enableDamping=true;ctl.dampingFactor=.08;
+scene.add(new THREE.HemisphereLight(0xffffff,0x7a8696,.9));
+const d1=new THREE.DirectionalLight(0xffffff,.6);d1.position.set(15,50,30);scene.add(d1);
+
+/* ---------- helpers ---------- */
+const NET={v:'#e03131',g:'#222222',p1:'#ff7a00',d1:'#1f9d4a',c1:'#e6b800',p2:'#ff7a00',d2:'#1f9d4a',c2:'#e6b800',t:'#2f6fe4',gr:'#8a8f96'};
+const GROUP={v:'v',g:'g',p1:'s1',d1:'s1',c1:'s1',p2:'s2',d2:'s2',c2:'s2',t:'t',gr:'t'};
+const UI={v:'#e03131',g:'#555',s1:'#1f9d4a',s2:'#e6b800',t:'#2f6fe4'};
+const grp=n=>n.map(x=>GROUP[x]||x);
+const parts=[],labels=[];
+const mat=(color,o)=>new THREE.MeshStandardMaterial(Object.assign({color,roughness:.6,metalness:.05,transparent:true},o||{}));
+const METAL={metalness:.85,roughness:.28};
+const add=(m,nets)=>{m.userData.nets=nets?grp(nets):['base'];parts.push(m);scene.add(m);return m;};
+const box=(s,p,c,nets,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(s[0],s[1],s[2]),Array.isArray(c)?c:mat(c,o));m.position.set(p[0],p[1],p[2]);return add(m,nets);};
+const cyl=(r,h,p,c,nets,rot,o)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),mat(c,o));m.position.set(p[0],p[1],p[2]);if(rot)m.rotation.set(rot[0],rot[1],rot[2]);return add(m,nets);};
+const path=pts=>{const cp=new THREE.CurvePath();for(let i=0;i<pts.length-1;i++)cp.add(new THREE.LineCurve3(V(pts[i]),V(pts[i+1])));return cp;};
+const smooth=pts=>new THREE.CatmullRomCurve3(pts.map(V));
+const label=(txt,p,o)=>{o=o||{};const d=document.createElement('div');d.className='lb '+(o.cls||'');d.textContent=txt;const g=o.net?(GROUP[o.net]||o.net):null;if(g&&UI[g])d.style.setProperty('--n',UI[g]);const ob=new THREE.CSS2DObject(d);ob.position.set(p[0],p[1],p[2]);ob.userData={nets:o.nets?grp(o.nets):(g?[g]:['base'])};scene.add(ob);labels.push(ob);if(o.a){const gg=new THREE.BufferGeometry().setFromPoints([V(o.a),V(p)]);const l=new THREE.Line(gg,new THREE.LineBasicMaterial({color:0x8a94a0,transparent:true}));add(l,ob.userData.nets);}};
+
+/* ---------- breadboard geometry (1 unit = 2.54 mm) ---------- */
+const ROW={J:-6.5,I:-5.5,H:-4.5,G:-3.5,F:-2.5,E:.5,D:1.5,C:2.5,B:3.5,A:4.5};
+const RAIL={tm:-10,tp:-9,bm:8,bp:9};        /* top minus, top plus, bottom minus, bottom plus */
+const X=c=>c-32;
+const P=(c,r)=>[X(c),.02,(r in ROW)?ROW[r]:RAIL[r]];
+const BB=mat('#f4f3ef');
+box([66,1.2,22.5],[0,-.6,-.75],BB);
+box([66,.05,1.2],[0,.01,-1],mat('#e4e2dc'));       /* centre gap */
+const holeM=mat('#55524a');
+const holes=new THREE.InstancedMesh(new THREE.BoxGeometry(.32,.05,.32),holeM,63*10+63*4);let hi=0;const dm=new THREE.Object3D();
+for(let c=1;c<=63;c++){for(const r in ROW){dm.position.set(X(c),.03,ROW[r]);dm.updateMatrix();holes.setMatrixAt(hi++,dm.matrix);}
+ for(const r in RAIL){dm.position.set(X(c),.03,RAIL[r]);dm.updateMatrix();holes.setMatrixAt(hi++,dm.matrix);}}
+holes.userData.nets=['base'];parts.push(holes);scene.add(holes);
+for(const[k,z,col]of[['tm',-10.55,'#2f6fe4'],['tp',-8.45,'#e03131'],['bm',7.45,'#2f6fe4'],['bp',9.55,'#e03131']])box([64,.04,.12],[0,.03,z],col);
+label('+ فوق',[X(1)-2.4,.4,RAIL.tp],{cls:'mu'});label('− فوق',[X(1)-2.4,.4,RAIL.tm],{cls:'mu'});
+label('− تحت',[X(1)-2.4,.4,RAIL.bm],{cls:'mu'});label('+ تحت',[X(1)-2.4,.4,RAIL.bp],{cls:'mu'});
+for(const c of[1,10,20,30,40,50,60])label(String(c),[X(c),.3,-7.6],{cls:'mu'});
+for(const r of['J','F','E','A'])label(r,[X(64)+.6,.3,ROW[r]],{cls:'mu'});
+
+/* ---------- parts ---------- */
+const pinM=mat('#c9cdd2',METAL);
+const plug=(c,r,net)=>{const [x,,z]=P(c,r);box([.5,1.5,.5],[x,.75,z],'#1a1a1a',net?[net]:null);};
+/* jumper wire hole -> hole or hole -> point, arching */
+const jw=(a,b,net,h,r)=>{const A=Array.isArray(a[0])?a[0]:P(a[0],a[1]),B=b.length===3&&typeof b[2]==='number'&&!(b[1] in ROW)&&!(b[1] in RAIL)?b:P(b[0],b[1]);h=h||2.5;
+ const pts=[[A[0],1.4,A[2]],[A[0],h,A[2]],[A[0]+(B[0]-A[0])*.5,h+.6,A[2]+(B[2]-A[2])*.5],[B[0],h,B[2]],[B[0],1.4,B[2]]];
+ add(new THREE.Mesh(new THREE.TubeGeometry(smooth(pts),60,r||.22,10,false),mat(NET[net])),[net]);};
+const jumpBB=(a,b,net,h)=>{plug(a[0],a[1],net);plug(b[0],b[1],net);jw(a,b,net,h);};
+/* short bare-ish jumper lying flat */
+const flat=(a,b,net)=>{const A=P(a[0],a[1]),B=P(b[0],b[1]);add(new THREE.Mesh(new THREE.TubeGeometry(path([[A[0],0,A[2]],[A[0],.35,A[2]],[B[0],.35,B[2]],[B[0],0,B[2]]]),20,.13,8,false),mat(NET[net])),[net]);};
+const bands=['#f2c200','#7d3fbf','#d62828','#c9a227'];
+const leadM=mat('#b9bec4',METAL);
+const res=(a,b,nets,name,lo)=>{const A=P(a[0],a[1]),B=P(b[0],b[1]);const mx=(A[0]+B[0])/2,mz=(A[2]+B[2])/2,ang=Math.atan2(B[2]-A[2],B[0]-A[0]);
+ add(new THREE.Mesh(new THREE.TubeGeometry(path([[A[0],0,A[2]],[A[0],.9,A[2]],[B[0],.9,B[2]],[B[0],0,B[2]]]),20,.06,6,false),leadM),nets);
+ const g=new THREE.Group();g.position.set(mx,.9,mz);g.rotation.y=-ang;scene.add(g);
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,2.2,16),mat('#e3cfa2'));body.rotation.z=Math.PI/2;g.add(body);body.userData.nets=grp(nets);parts.push(body);
+ bands.forEach((c,i)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.16,16),mat(c));m.rotation.z=Math.PI/2;m.position.x=-.75+i*.4;g.add(m);m.userData.nets=grp(nets);parts.push(m);});
+ label(name,[mx+lo[0],1.8+(lo[1]||0),mz+lo[2]],{net:nets[0],a:[mx,1.2,mz]});};
+
+/* ---------- NodeMCU: pins in rows I and B, columns 14-28, USB on the left ---------- */
+const TOP=['Vin','GND','RST','EN','3V3','GND','CLK','SD0','CMD','SD1','SD2','SD3','RSV','RSV','A0'];
+const BOT=['3V3','GND','TX','RX','D8','D7','D6','D5','GND','3V3','D4','D3','D2','D1','D0'];
+const nodeTex=(()=>{const S=40,W=19,L=10.2,c=document.createElement('canvas');c.width=W*S;c.height=L*S;const x=c.getContext('2d');x.fillStyle='#161616';x.fillRect(0,0,c.width,c.height);
+ x.font='bold 15px sans-serif';x.textAlign='center';
+ for(let i=0;i<15;i++){const px=(2+i)*S;for(const[py,lab,dy]of[[22,TOP[i],30],[c.height-22,BOT[i],-30]]){x.fillStyle='#d4a72c';x.beginPath();x.arc(px,py,11,0,7);x.fill();x.fillStyle='#161616';x.beginPath();x.arc(px,py,5,0,7);x.fill();
+  x.fillStyle=lab==='D5'&&dy<0?'#ffd24d':'#f2f2f2';x.fillText(lab,px,py+dy);}}
+ x.fillStyle='#f2f2f2';x.font='bold 26px sans-serif';x.fillText('NodeMCU',c.width*.62,c.height/2+8);x.font='16px sans-serif';x.fillText('USB',30,c.height/2+5);
+ return new THREE.CanvasTexture(c);})();
+{const x0=X(14)-2,x1=X(28)+2,z0=ROW.I-1.3,z1=ROW.B+1.3;const pm=mat('#161616');
+ box([x1-x0,.6,z1-z0],[(x0+x1)/2,1.4,(z0+z1)/2],[pm,pm,mat('#fff',{map:nodeTex}),pm,pm,pm]);
+ box([2.4,1,3],[x0-.4,1.6,(z0+z1)/2],'#b5b9bd',null,METAL);
+ box([7,.5,5],[X(23),1.9,(z0+z1)/2],'#c8a97a');
+ label('NodeMCU (كهربا من الـUSB بتاعه)',[X(21),4.2,ROW.I-4],{cls:'t',a:[X(21),2,ROW.I]});}
+for(let i=0;i<15;i++){for(const r of['I','B']){const [x,,z]=P(14+i,r);box([.18,1.1,.18],[x,.55,z],'#d9b54a',null,METAL);}}
+label('D5',[X(21),2.6,ROW.A+1.6],{net:'t',a:[X(21),1.5,ROW.B]});
+label('Vin و3V3 مش متوصلين',[X(6),2.6,ROW.F],{cls:'x',a:[X(14),1.5,ROW.I]});
+
+/* ---------- divider ---------- */
+res([31,'G'],[35,'G'],['t'],'R3',[0,.4,1.3]);
+res([35,'I'],[39,'I'],['t'],'R4',[0,.6,-1.2]);
+res([39,'J'],[39,'tm'],['t','g'],'R5',[1.6,.4,0]);
+plug(31,'H','t');plug(35,'F','gr');plug(21,'A','gr');
+jw([35,'F'],[21,'A'],'gr',3);
+label('مقسّم الجهد',[X(35),3.6,ROW.H-4.6],{net:'t'});
+jumpBB([15,'J'],[13,'tm'],'g',1.8);
+
+/* ---------- terminal block: 8 pins in row J, columns 46-60 ---------- */
+const TPIN=[[46,'g','أبيض أخضر'],[48,'p1','برتقالي'],[50,'d1','أخضر'],[52,'c1','أبيض برتقالي'],[54,'g','أبيض أخضر'],[56,'p2','برتقالي'],[58,'d2','أخضر'],[60,'c2','أبيض برتقالي']];
+{const x0=X(45),x1=X(61);box([x1-x0,3.4,3.6],[(x0+x1)/2,1.7,ROW.J-1.9],'#8fd06a');
+ TPIN.forEach(([c,n,col],i)=>{const [x,,z]=P(c,'J');cyl(.6,.1,[x,3.45,ROW.J-1.6],'#cfd3d6',[n],null,METAL);box([.18,.1,.9],[x,3.52,ROW.J-1.6],'#777',[n]);
+  const wc=col==='أبيض أخضر'?'#cfe9d4':col==='أبيض برتقالي'?'#fbdcbf':NET[n];
+  add(new THREE.Mesh(new THREE.TubeGeometry(smooth([[x,1.5,ROW.J-3.7],[x,1.4,ROW.J-6],[x+(i<4?-1:1)*1.2,1.2,ROW.J-11]]),20,.2,8,false),mat(wc)),[n]);});
+ label('كابل حساس 1: الأصص الكبيرة',[X(44),2,ROW.J-12.5],{net:'d1',nets:['p1','d1','c1']});
+ label('كابل حساس 2: الرفوف',[X(63),2,ROW.J-12.5],{net:'c2',nets:['p2','d2','c2']});
+ [['GND',46],['VCC',48],['SDA',50],['SCL',52],['GND',54],['VCC',56],['SDA',58],['SCL',60]].forEach(([t,c],i)=>label(t,[X(c),4.3,ROW.J-1.6-(i%2)*1.6],{net:TPIN[i][1],cls:'s'}));}
+
+/* GND of both sensors to the top minus rail */
+jumpBB([46,'F'],[43,'tm'],'g',2.2);
+jumpBB([54,'F'],[63,'tm'],'g',2.6);
+/* 5V points for the pull-ups */
+flat([44,'tp'],[44,'J'],'v');flat([62,'tp'],[62,'J'],'v');
+res([44,'I'],[50,'I'],['d1','v'],'R1',[-.8,.5,.4]);
+res([44,'H'],[52,'H'],['c1','v'],'R2',[1.8,.5,.6]);
+res([62,'I'],[58,'I'],['d2','v'],'R6',[.8,.5,.4]);
+res([62,'H'],[60,'H'],['c2','v'],'R7',[-1.2,.5,.8]);
+
+/* ---------- Arduino Uno below the breadboard (USB on the left) ---------- */
+const UX=X(14),UZ=24,UW=27,UD=21;
+const ux=mm=>UX-UW/2+mm/2.54;                 /* mm from the Uno's left edge */
+const DIG=n=>[ux(62.23-n*2.54),UZ-UD/2+1];    /* digital pin n, top edge */
+const PWRP={'5V':ux(38.1),'GND':ux(40.64)},ANA=n=>ux(50.8+n*2.54);
+const unoTex=(()=>{const S=30,c=document.createElement('canvas');c.width=UW*S;c.height=UD*S;const x=c.getContext('2d');x.fillStyle='#0b6aa2';x.fillRect(0,0,c.width,c.height);
+ x.fillStyle='#fff';x.textAlign='center';x.font='bold 13px sans-serif';
+ const cx=wx=>(wx-(UX-UW/2))*S;
+ ['0','1','2','~3','4','~5','~6','7'].forEach((t,n)=>x.fillText(t,cx(DIG(n)[0]),2.6*S));
+ ['8','~9','~10','~11','12','13','GND','AREF'].forEach((t,i)=>x.fillText(t,cx(ux(40.39-i*2.54)),2.6*S));
+ [['5V',38.1],['GND',40.64],['GND',43.18],['Vin',45.72],['3.3V',35.56]].forEach(([t,m])=>x.fillText(t,cx(ux(m)),c.height-2.4*S));
+ [0,1,2,3,4,5].forEach(n=>x.fillText('A'+n,cx(ANA(n)),c.height-2.4*S));
+ x.font='bold 44px sans-serif';x.fillText('UNO',c.width*.6,c.height*.55);return new THREE.CanvasTexture(c);})();
+{const um=mat('#0b6aa2');box([UW,.6,UD],[UX,-.3,UZ],[um,um,mat('#fff',{map:unoTex}),um,um,um]);
+ box([4.6,3.4,4.4],[UX-UW/2+1.2,1.7,UZ-4],'#c4c8cc',null,METAL);box([4.4,3.4,3.6],[UX-UW/2+1.4,1.7,UZ+5],'#111');
+ box([UW-9,1.6,.9],[ux(42),.8,UZ-UD/2+1],'#151515');box([14,1.6,.9],[ux(45),.8,UZ+UD/2-1],'#151515');
+ label('Arduino Uno',[UX+2,3.4,UZ+2],{cls:'t'});}
+const unoPin=(xw,top)=>[xw,1.6,top?UZ-UD/2+1:UZ+UD/2-1];
+const toUno=(hole,pinPos,net,h,via)=>{plug(hole[0],hole[1],net);const A=P(hole[0],hole[1]);const B=pinPos;
+ const pts=[[A[0],1.4,A[2]],[A[0],h,A[2]+1.5],...(via||[]),[B[0],h*.8,B[2]-(B[2]>UZ?-3:3)],[B[0],1.8,B[2]]];
+ add(new THREE.Mesh(new THREE.TubeGeometry(smooth(pts),80,.22,10,false),mat(NET[net])),[net]);};
+/* sensor jumpers: they land in row G under the terminal */
+toUno([48,'G'],unoPin(DIG(8)[0],true),'p1',4.5);
+toUno([50,'G'],unoPin(ANA(4),false),'d1',5.5,[[X(36),5.8,14],[X(33),5,36]]);
+toUno([52,'G'],unoPin(ANA(5),false),'c1',5.2,[[X(38),5.4,15],[X(35),4.8,37.5]]);
+toUno([56,'G'],unoPin(DIG(9)[0],true),'p2',4.0);
+toUno([58,'G'],unoPin(DIG(6)[0],true),'d2',3.6);
+toUno([60,'G'],unoPin(DIG(7)[0],true),'c2',3.2);
+toUno([31,'H'],unoPin(DIG(3)[0],true),'t',3.0);
+[['8','p1',DIG(8)[0],true],['9','p2',DIG(9)[0],true],['6','d2',DIG(6)[0],true],['7','c2',DIG(7)[0],true],['3','t',DIG(3)[0],true],['A4','d1',ANA(4),false],['A5','c1',ANA(5),false]].forEach(([t,n,xw,top],i)=>
+ label(t,[xw,2.8,top?UZ-UD/2-1.4-(i%3)*1.3:UZ+UD/2+1.6+(i%2)*1.3],{net:n}));
+/* power: Uno 5V and GND to the bottom rails, rails tied top to bottom on the left */
+{const p5=unoPin(PWRP['5V'],false),pg=unoPin(PWRP['GND'],false);
+ plug(2,'bp','v');plug(3,'bm','g');
+ add(new THREE.Mesh(new THREE.TubeGeometry(smooth([[p5[0],1.8,p5[2]],[p5[0],3,p5[2]+2],[X(-6),3.5,UZ],[X(2),3,RAIL.bp+3],[X(2),1.4,RAIL.bp]]),60,.22,10,false),mat(NET.v)),['v']);
+ add(new THREE.Mesh(new THREE.TubeGeometry(smooth([[pg[0],1.8,pg[2]],[pg[0],3.4,pg[2]+2.6],[X(-5),3.9,UZ],[X(3),3.4,RAIL.bm+3],[X(3),1.4,RAIL.bm]]),60,.22,10,false),mat(NET.g)),['g']);
+ label('5V',[p5[0]-1,2.6,p5[2]+2.4],{net:'v'});label('GND',[pg[0]+1,2.6,pg[2]+2.4],{net:'g'});}
+jumpBB([1,'bp'],[1,'tp'],'v',2);
+jumpBB([2,'bm'],[2,'tm'],'g',2.6);
+label('توصيل خطوط + و− فوق بتحت',[X(1)-1,4.2,3],{cls:'mu'});
+
+/* ---------- views, filter ---------- */
+const views={top:{p:[-4,112,30],t:[-4,0,11]},angle:{p:[34,52,64],t:[0,0,6]},term:{p:[X(52),26,14],t:[X(52),0,-4]}};
+let anim=null;
+const go=k=>{const v=views[k],p0=cam.position.clone(),t0=ctl.target.clone(),p1=V(v.p),t1=V(v.t);if(reduce){cam.position.copy(p1);ctl.target.copy(t1);return;}const s0=performance.now();anim=now=>{let f=Math.min(1,(now-s0)/800);f=f<.5?2*f*f:1-((-2*f+2)**2)/2;cam.position.lerpVectors(p0,p1,f);ctl.target.lerpVectors(t0,t1,f);if(f>=1)anim=null;};};
+cam.position.copy(V(views.top.p));ctl.target.copy(V(views.top.t));
+ctl.screenSpacePanning=false;ctl.minDistance=6;ctl.maxDistance=260;ctl.maxPolarAngle=Math.PI*.495;ctl.keyPanSpeed=0;
+ctl.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};
+const setMode=m=>{const pan=m==='pan';ctl.mouseButtons.LEFT=pan?THREE.MOUSE.PAN:THREE.MOUSE.ROTATE;ctl.touches.ONE=pan?THREE.TOUCH.PAN:THREE.TOUCH.ROTATE;
+ document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));};
+document.getElementById('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m);});
+const off=()=>cam.position.clone().sub(ctl.target);
+const dist=()=>off().length();
+const pan=(fx,fz)=>{const f=off().setY(0);if(f.lengthSq()<1e-6)f.set(0,0,1);f.normalize().negate();const r=new THREE.Vector3().crossVectors(f,new THREE.Vector3(0,1,0)).normalize();
+ const k=Math.max(.4,dist()*.03);const d=r.multiplyScalar(fx*k).add(f.multiplyScalar(fz*k));cam.position.add(d);ctl.target.add(d);};
+const sph=fn=>{const s=new THREE.Spherical().setFromVector3(off());fn(s);s.phi=Math.min(Math.PI*.495,Math.max(.02,s.phi));s.radius=Math.min(260,Math.max(6,s.radius));s.makeSafe();cam.position.copy(ctl.target).add(new THREE.Vector3().setFromSpherical(s));};
+const lift=dy=>{const k=Math.max(.3,dist()*.02)*dy;cam.position.y+=k;ctl.target.y+=k;};
+const ACT={up:()=>pan(0,1),dn:()=>pan(0,-1),lt:()=>pan(-1,0),rt:()=>pan(1,0),rl:()=>sph(s=>s.theta+=.045),rr:()=>sph(s=>s.theta-=.045),
+ tu:()=>sph(s=>s.phi-=.035),td:()=>sph(s=>s.phi+=.035),zi:()=>sph(s=>s.radius*=.95),zo:()=>sph(s=>s.radius/=.95),ys:()=>lift(1),yd:()=>lift(-1)};
+const held=new Set();
+const padEl=document.getElementById('pad');
+const rel=b=>{if(b&&b._a){held.delete(b._a);b.classList.remove('hold');b._a=null;}};
+padEl.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();e.stopPropagation();const a=b.dataset.a;
+ if(a==='reset'){anim=null;go(document.querySelector('#views button.on').dataset.v);return;}
+ if(a==='min'){padEl.classList.toggle('min');b.textContent=padEl.classList.contains('min')?'✥':'▾';return;}
+ anim=null;b._a=a;held.add(a);b.classList.add('hold');try{b.setPointerCapture(e.pointerId);}catch(_){}});
+for(const ev of['pointerup','pointercancel','lostpointercapture'])padEl.addEventListener(ev,e=>rel(e.target.closest('button')));
+padEl.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(ACT[a]){e.preventDefault();for(let i=0;i<4;i++)ACT[a]();}});
+padEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail===0&&(b.dataset.a==='reset'||b.dataset.a==='min')){b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));}});
+['wheel','contextmenu'].forEach(t=>padEl.addEventListener(t,e=>e.stopPropagation()));
+const KEY={ArrowUp:'up',KeyW:'up',ArrowDown:'dn',KeyS:'dn',ArrowLeft:'lt',KeyA:'lt',ArrowRight:'rt',KeyD:'rt',KeyQ:'rl',KeyE:'rr',KeyR:'tu',KeyF:'td',Equal:'zi',NumpadAdd:'zi',Minus:'zo',NumpadSubtract:'zo',KeyZ:'ys',KeyX:'yd'};
+let stageActive=false;
+st.addEventListener('pointerdown',()=>{stageActive=true;});
+document.addEventListener('pointerdown',e=>{if(!st.contains(e.target))stageActive=false;});
+st.tabIndex=0;
+addEventListener('keydown',e=>{if(!stageActive&&document.activeElement!==st)return;if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.code==='Digit0'||e.code==='Numpad0'){anim=null;go(document.querySelector('#views button.on').dataset.v);e.preventDefault();return;}
+ const a=KEY[e.code];if(a){held.add('k'+a);anim=null;e.preventDefault();}});
+addEventListener('keyup',e=>{const a=KEY[e.code];if(a)held.delete('k'+a);});
+addEventListener('blur',()=>held.clear());
+const stepHeld=()=>{held.forEach(a=>{const f=ACT[a.replace(/^k/,'')];if(f)f();});};
+let cur='all';
+const apply=()=>{parts.forEach(m=>{const ns=m.userData.nets||['base'],on=cur==='all'||ns.includes(cur),b=ns.includes('base');[].concat(m.material).forEach(mt=>{mt.opacity=on?1:(b?.35:.08);mt.depthWrite=on||b;});});};
+apply();
+const pick=(id,attr,fn)=>document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset[attr]);});
+pick('views','v',go);pick('nets','n',n=>{cur=n;apply();});
+document.getElementById('lbls').addEventListener('change',e=>lr.domElement.classList.toggle('off',!e.target.checked));
+const updLabels=()=>{labels.forEach(o=>{const ns=o.userData.nets,on=cur==='all'||ns.includes(cur)||ns.includes('base');o.element.style.opacity=on?1:.15;});};
+const ro=new ResizeObserver(()=>{const w=st.clientWidth,h=st.clientHeight;cam.aspect=w/h;cam.updateProjectionMatrix();ren.setSize(w,h);lr.setSize(w,h);});ro.observe(st);
+const loop=now=>{requestAnimationFrame(loop);if(anim)anim(now);if(held.size)stepHeld();ctl.update();updLabels();ren.render(scene,cam);lr.render(scene,cam);};
+requestAnimationFrame(loop);
+}
+}
+</script>
+</body>
+</html>

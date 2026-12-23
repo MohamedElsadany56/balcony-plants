@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>البوردة النهائية 3D</title>
+<meta name="claude:search" content="تصميم ثلاثي الأبعاد للبوردة المخرّمة 7×9 النهائية لسيستم سقي البلكونة، بنفس ترتيب البوردة الحقيقية: NodeMCU فوق على اليمين في سوكت، مقسّم جهد بثلاث مقاومات 4.7k جنبه، أربع مقاومات pull-up، أربع ترمينالات تحت للحساسين، وهيدر تسع رجول للـArduino Uno (5V، GND، A4، A5، 6، 7، 8، 9، 3). كل ثقب بإحداثياته، خطوط القصدير من ورا، والأسلاك من فوق، وفلتر لكل خط.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#121519,#e8eaed);--mut:light-dark(#5b6470,#9aa4b0);--line:light-dark(#e2e5e9,#272c34);--card:light-dark(#f5f6f8,#161a20);--acc:light-dark(#0a5cff,#6f9bff);--warn:#e69a00;--bad:#e6261f;--v:#ff7a00;--g:#1f9d4a;--t:#2f6fe4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.15;margin:0 0 .4em;font-weight:700}h1{font-size:clamp(28px,5vw,42px)}h2{font-size:clamp(21px,3vw,28px)}
+main{max-width:1240px;margin:0 auto;padding:0 16px}section{padding:26px 0;border-top:1px solid var(--line)}
+code{font-family:ui-monospace,monospace;direction:ltr;unicode-bidi:isolate}
+.sw{display:inline-block;width:18px;height:10px;border-radius:3px;vertical-align:middle;margin-inline-end:6px;border:1px solid #0003}
+.sw.v{background:var(--v)}.sw.t{background:var(--t)}.sw.d{background:var(--g)}.sw.g{background:repeating-linear-gradient(90deg,#fff 0 5px,var(--g) 5px 9px)}.sw.k{background:repeating-linear-gradient(90deg,#fff 0 5px,var(--v) 5px 9px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{padding:26px 0 12px}header p{color:var(--mut);max-width:72ch;margin:0}
+#stage{position:relative;direction:ltr;height:clamp(480px,76vh,860px);border-radius:14px;background:light-dark(#e9eef3,#11161d);overflow:hidden;touch-action:none}
+#stage canvas{display:block}.lr{position:absolute;inset:0}
+.lb{left:0;top:0;pointer-events:none;direction:rtl;font:600 12.5px/1.25 "IBM Plex Sans Arabic",system-ui,sans-serif;background:light-dark(#ffffffee,#0e1116ee);color:var(--ink);border:1px solid var(--line);border-inline-start:4px solid var(--n,var(--acc));padding:3px 8px;border-radius:6px;white-space:nowrap;transition:opacity .2s}
+.lb.t{font-size:14px;font-weight:700;--n:var(--ink)}.lb.w{--n:var(--bad)}.lb.mu{color:var(--mut);--n:var(--line)}
+.lr.off .lb{display:none!important}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 0 6px}.grp{display:flex;flex-wrap:wrap;gap:6px}
+.bar button{font:600 14px "IBM Plex Sans Arabic",sans-serif;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.bar button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar button:focus-visible,.tg input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tg{display:flex;align-items:center;gap:8px;font-weight:600;min-height:44px;cursor:pointer}.tg input{width:20px;height:20px}
+.hint{color:var(--mut);font-size:14px;margin:0}.err{padding:24px;direction:rtl}
+.lb.x{--n:var(--bad);color:var(--bad)}
+</style>
+<header>
+<h1>البوردة النهائية 3D: بنفس ترتيبك</h1>
+<p>بوردة 7×9 بثقوب منفصلة. الـNodeMCU فوق على اليمين، والترمينالات الأربعة تحت، وهيدر من 9 رجول على اليمين بيروح للـUno. كل خط له لون. القصدير الرمادي من ورا، والأسلاك الملوّنة من فوق. اختار خط من تحت علشان يظهر لوحده.</p>
+<p class="hint" style="margin-top:8px"><b>ملحوظة:</b> حساس 1 = المكان A4/A5/D8 وعليه دلوقتي <b>الأصص الكبيرة</b>، وحساس 2 = المكان 6/7/D9 وعليه <b>الرفوف</b>. Sensor 1 = plug A4/A5/D8 (big pots), sensor 2 = plug 6/7/D9 (shelves).</p></header>
+<div id="stage" aria-label="نموذج ثلاثي الأبعاد للبوردة النهائية"></div>
+<div class="bar">
+ <div class="grp" id="views"><button data-v="top" class="on">من فوق</button><button data-v="angle">زاوية</button><button data-v="bottom">ضهر البوردة</button></div>
+ <div class="grp" id="nets"><button data-n="all" class="on">كل الخطوط</button><button data-n="v"><i class="sw" style="background:#e03131"></i>5V</button><button data-n="g"><i class="sw" style="background:#222"></i>GND</button><button data-n="s1"><i class="sw" style="background:#1f9d4a"></i>حساس 1</button><button data-n="s2"><i class="sw" style="background:#0aa3a3"></i>حساس 2</button><button data-n="t"><i class="sw" style="background:#2f6fe4"></i>بيانات للـNodeMCU</button></div>
+ <label class="tg"><input type="checkbox" id="lbls" checked> الأسماء</label>
+</div>
+<p class="hint">اسحب علشان تلف الموديل، وقرّب بالعجلة أو بصباعين. الثقب بيتسمّى (عمود، صف): الأعمدة من 1 لـ27 من الشمال لليمين، والصفوف من 1 لـ35 من فوق لتحت، وصف 1 هو ناحية الـUSB بتاع الـNodeMCU.</p>
+
+<section>
+<style>
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.box{background:var(--card);border-radius:12px;padding:14px 16px}.box h3{margin:0 0 8px;font-size:17px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top}th{color:var(--mut);font-weight:600}
+code{font-family:ui-monospace,monospace;direction:ltr;unicode-bidi:isolate}
+ol{margin:0;padding-inline-start:1.3em}li{margin:4px 0}
+.note{border-inline-start:5px solid var(--bad);background:var(--card);padding:12px 16px;border-radius:0 12px 12px 0;margin-top:14px}
+</style>
+<h2>كل التوصيلات</h2>
+<div class="cols">
+<div class="box"><h3>الهيدر (عمود 26، صف 21 لـ29) ← الـUno</h3><table>
+<tr><th>صف</th><th>رجل الـUno</th><th>السلك من فوق رايح لـ</th></tr>
+<tr><td>21</td><td>5V</td><td>(17،27) خط 5V للمقاومات</td></tr>
+<tr><td>22</td><td>GND</td><td>(12،30) و(14،3)</td></tr>
+<tr><td>23</td><td>A4</td><td>(6،30) SDA حساس 1</td></tr>
+<tr><td>24</td><td>A5</td><td>(8،30) SCL حساس 1</td></tr>
+<tr><td>25</td><td>6</td><td>(14،30) SDA حساس 2</td></tr>
+<tr><td>26</td><td>7</td><td>(16،30) SCL حساس 2</td></tr>
+<tr><td>27</td><td>8</td><td>(2،30) كهربا حساس 1</td></tr>
+<tr><td>28</td><td>9</td><td>(10،30) كهربا حساس 2</td></tr>
+<tr><td>29</td><td>3</td><td>(10،9) بيانات للمقسّم</td></tr>
+</table></div>
+<div class="box"><h3>الترمينالات (صف 33)</h3><table>
+<tr><th>ترمينال</th><th>رجل</th><th>سلك CAT5</th></tr>
+<tr><td>T1 حساس 1</td><td>(2) VCC · (4) GND</td><td>برتقالي · أبيض أخضر</td></tr>
+<tr><td>T2 حساس 1</td><td>(6) SDA · (8) SCL</td><td>أخضر · أبيض برتقالي</td></tr>
+<tr><td>T3 حساس 2</td><td>(10) VCC · (12) GND</td><td>برتقالي · أبيض أخضر</td></tr>
+<tr><td>T4 حساس 2</td><td>(14) SDA · (16) SCL</td><td>أخضر · أبيض برتقالي</td></tr>
+</table></div>
+<div class="box"><h3>المقاومات (كلها 4.7k)</h3><table>
+<tr><th>مقاومة</th><th>الرجلين</th><th>شغلتها</th></tr>
+<tr><td>R1</td><td>(6،28) ↔ (6،27) واقفة</td><td>SDA حساس 1 لـ5V</td></tr>
+<tr><td>R2</td><td>(8،28) ↔ (8،27) واقفة</td><td>SCL حساس 1 لـ5V</td></tr>
+<tr><td>R6</td><td>(14،28) ↔ (14،27) واقفة</td><td>SDA حساس 2 لـ5V</td></tr>
+<tr><td>R7</td><td>(16،28) ↔ (16،27) واقفة</td><td>SCL حساس 2 لـ5V</td></tr>
+<tr><td>R3</td><td>(11،9) ↔ (15،9) نايمة</td><td>من رجل 3 لـD5</td></tr>
+<tr><td>R4</td><td>(11،7) ↔ (15،7) نايمة</td><td>من D5 لـR5</td></tr>
+<tr><td>R5</td><td>(11،5) ↔ (15،5) نايمة</td><td>من R4 لـGND</td></tr>
+</table></div>
+<div class="box"><h3>القصدير من ورا</h3><table>
+<tr><td>D5</td><td>(17،9)–(16،9)–(15،9)–(15،8)–(15،7)</td></tr>
+<tr><td>GND الـNodeMCU</td><td>(17،3)–(16،3)–(15،3)–(14،3) و(15،3)–(15،4)–(15،5)</td></tr>
+<tr><td>بين R4 وR5</td><td>(11،7)–(11،6)–(11،5)</td></tr>
+<tr><td>بيانات</td><td>(10،9)–(11،9)</td></tr>
+<tr><td>خط 5V</td><td>صف 27 من عمود 6 لـ17</td></tr>
+<tr><td>خطوط الحساسات</td><td>عمود 6 و8 و14 و16 من صف 28 لـ33</td></tr>
+<tr><td>كهربا الحساسات</td><td>عمود 2 و10 من صف 30 لـ33</td></tr>
+<tr><td>GND الترمينالات</td><td>عمود 12 من صف 30 لـ33، وصف 35 من (4،33) لـ(12،33)</td></tr>
+<tr><td>الهيدر</td><td>كل رجل متوصلة بالثقب اللي على شمالها (عمود 25). وصف 22 كمان واصل لعمود 24</td></tr>
+</table></div>
+</div>
+<div class="note"><b>أهم حاجة:</b> في كل ترمينال، الرجلين بينهم ثقب واحد بس. اتأكد إن القصدير ما يوصلش بينهم، وخصوصاً T1 وT3، لأن دول الكهربا والـGND. وبعد اللحام: <b>مفيش صفارة</b> بين أي خطين جنب بعض، ورجل 3V3 في الـNodeMCU <b>مش متوصلة بحاجة</b>.</div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+{
+const st=document.getElementById('stage');
+if(!window.THREE||!THREE.OrbitControls||!THREE.CSS2DRenderer){st.innerHTML='<p class="err">الموديل ما اتحملش. جرب تفتح الصفحة تاني.</p>';}
+else{
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const V=a=>new THREE.Vector3(a[0],a[1],a[2]);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(36,st.clientWidth/st.clientHeight,.1,800);
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(2,devicePixelRatio||1));ren.setSize(st.clientWidth,st.clientHeight);st.appendChild(ren.domElement);
+const lr=new THREE.CSS2DRenderer();lr.setSize(st.clientWidth,st.clientHeight);lr.domElement.className='lr';st.appendChild(lr.domElement);
+const ctl=new THREE.OrbitControls(cam,lr.domElement);ctl.enableDamping=true;ctl.dampingFactor=.08;
+scene.add(new THREE.HemisphereLight(0xffffff,0x7a8696,.85));
+const d1=new THREE.DirectionalLight(0xffffff,.7);d1.position.set(15,40,30);scene.add(d1);
+const d2=new THREE.DirectionalLight(0xffffff,.45);d2.position.set(-12,-30,10);scene.add(d2);
+
+/* ---------- helpers ---------- */
+const NET={v:{c:'#e03131'},g:{c:'#222222'},s1d:{c:'#1f9d4a'},s1c:{c:'#e6b800'},s1p:{c:'#ff7a00'},s2d:{c:'#0aa3a3'},s2c:{c:'#f08c00'},s2p:{c:'#9c36b5'},t:{c:'#2f6fe4'}};
+const GROUP={v:'v',g:'g',s1d:'s1',s1c:'s1',s1p:'s1',s2d:'s2',s2c:'s2',s2p:'s2',t:'t'};
+const UI={v:'#e03131',g:'#555',s1:'#1f9d4a',s2:'#0aa3a3',t:'#2f6fe4',x:'#e6261f'};
+const NC=27,NR=35;
+const H=(c,r)=>[c-(NC+1)/2, r-(NR+1)/2];
+const parts=[],labels=[];
+const mat=(color,o)=>new THREE.MeshStandardMaterial(Object.assign({color,roughness:.6,metalness:.05,transparent:true},o||{}));
+const METAL={metalness:.85,roughness:.28};
+const grp=n=>n.map(x=>GROUP[x]||x);
+const add=(m,nets)=>{m.userData.nets=nets?grp(nets):['base'];parts.push(m);scene.add(m);return m;};
+const box=(s,p,c,nets,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(s[0],s[1],s[2]),Array.isArray(c)?c:mat(c,o));m.position.set(p[0],p[1],p[2]);return add(m,nets);};
+const cyl=(r,h,p,c,nets,rot,o)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24),mat(c,o));m.position.set(p[0],p[1],p[2]);if(rot)m.rotation.set(rot[0],rot[1],rot[2]);return add(m,nets);};
+const path=pts=>{const cp=new THREE.CurvePath();for(let i=0;i<pts.length-1;i++)cp.add(new THREE.LineCurve3(V(pts[i]),V(pts[i+1])));return cp;};
+const smooth=pts=>new THREE.CatmullRomCurve3(pts.map(V));
+const label=(txt,p,o)=>{o=o||{};const d=document.createElement('div');d.className='lb '+(o.cls||'');d.textContent=txt;const g=o.net?(GROUP[o.net]||o.net):null;if(g)d.style.setProperty('--n',UI[g]);const ob=new THREE.CSS2DObject(d);ob.position.set(p[0],p[1],p[2]);ob.userData={nets:o.nets?grp(o.nets):(g?[g]:['base']),side:o.side||'both'};scene.add(ob);labels.push(ob);if(o.a){const gg=new THREE.BufferGeometry().setFromPoints([V(o.a),V(p)]);const l=new THREE.Line(gg,new THREE.LineBasicMaterial({color:0x8a94a0,transparent:true}));l.userData.side=o.side||'both';add(l,ob.userData.nets);ob.userData.line=l;}};
+const jointM=mat('#c9cdd2',METAL);
+const joint=(c,r,nets)=>{const [x,z]=H(c,r);const m=new THREE.Mesh(new THREE.ConeGeometry(.42,.36,16),jointM);m.rotation.x=Math.PI;m.position.set(x,-.8,z);return add(m,nets);};
+/* bare tinned line on the back, through a list of holes */
+const bb=(holes,net)=>{add(new THREE.Mesh(new THREE.TubeGeometry(path(holes.map(([c,r])=>{const [x,z]=H(c,r);return[x,-.74,z];})),40,.16,8,false),mat('#cfd3d8',METAL)),[net]);holes.forEach(([c,r])=>joint(c,r,[net]));};
+/* insulated wire on top from hole to hole */
+const tw=(a,b,net,hgt)=>{const [x1,z1]=H(a[0],a[1]),[x2,z2]=H(b[0],b[1]);const h=hgt||2.5;
+ add(new THREE.Mesh(new THREE.TubeGeometry(smooth([[x1,-.2,z1],[x1,h*.7,z1],[x1+(x2-x1)*.25,h,z1+(z2-z1)*.25],[x1+(x2-x1)*.75,h,z1+(z2-z1)*.75],[x2,h*.7,z2],[x2,-.2,z2]]),60,.2,10,false),mat(NET[net].c)),[net]);};
+
+/* ---------- board ---------- */
+const BW=NC+.6,BD=NR+.6,PX=22;
+const boardTex=bottom=>{const c=document.createElement('canvas');c.width=BW*PX;c.height=BD*PX;const x=c.getContext('2d');x.fillStyle=bottom?'#a86d38':'#b97d43';x.fillRect(0,0,c.width,c.height);
+ x.fillStyle=bottom?'#7a4a20':'#7a4a20';x.font='bold 11px sans-serif';x.textAlign='center';x.textBaseline='middle';
+ for(let col=1;col<=NC;col++)for(let row=1;row<=NR;row++){const [hx,hz]=H(col,row);const px=(hx+BW/2)*PX,pz=(hz+BD/2)*PX;
+  if(bottom){x.fillStyle='#d9955a';x.beginPath();x.arc(px,pz,8,0,7);x.fill();}
+  x.fillStyle='#2b1a0d';x.beginPath();x.arc(px,pz,3.8,0,7);x.fill();}
+ if(!bottom){x.fillStyle='#fff3e0';x.font='bold 10px sans-serif';
+  for(let row=1;row<=NR;row+=2){const [,hz]=H(1,row);x.fillText(String(row),5,(hz+BD/2)*PX);}
+  for(let col=1;col<=NC;col+=5){const [hx]=H(col,1);x.fillText(String(col),(hx+BW/2)*PX,5);}}
+ const t=new THREE.CanvasTexture(c);t.anisotropy=4;if(bottom){t.wrapS=THREE.RepeatWrapping;}return t;};
+const edge=mat('#9a6431');
+box([BW,.63,BD],[0,-.315,0],[edge,edge,mat('#ffffff',{map:boardTex(false)}),mat('#ffffff',{map:boardTex(true)}),edge,edge]);
+label('البوردة 7×9 (27 عمود × 35 صف)',[-NC/2-7,1,-6],{cls:'mu',side:'top'});
+label('ضهر البوردة',[-6,-1.6,-NR/2-2.2],{cls:'mu',side:'bottom'});
+
+/* ---------- NodeMCU (USB up), pins in columns 17 and 26, rows 2-16 ---------- */
+const LP=['3V3','GND','TX','RX','D8','D7','D6','D5','GND','3V3','D4','D3','D2','D1','D0'];
+const RP=['Vin','GND','RST','EN','3V3','GND','CLK','SD0','CMD','SD1','SD2','SD3','RSV','RSV','A0'];
+const NX=(H(17,2)[0]+H(26,2)[0])/2, NZ=(H(17,2)[1]+H(17,16)[1])/2;
+const nodeTex=(()=>{const W=10.2,L=19,S=50,c=document.createElement('canvas');c.width=W*S;c.height=L*S;const x=c.getContext('2d');x.fillStyle='#161616';x.fillRect(0,0,c.width,c.height);
+ x.font='bold 22px sans-serif';x.textBaseline='middle';
+ for(let i=0;i<15;i++){const pz=(i+2.5)*S;x.fillStyle='#d4a72c';x.beginPath();x.arc(30,pz,14,0,7);x.fill();x.beginPath();x.arc(480,pz,14,0,7);x.fill();
+  x.fillStyle='#161616';x.beginPath();x.arc(30,pz,6,0,7);x.fill();x.beginPath();x.arc(480,pz,6,0,7);x.fill();
+  x.fillStyle=(LP[i]==='D5'||LP[i]==='GND')&&(i===7||i===1)?'#ffd24d':'#f2f2f2';x.textAlign='left';x.fillText(LP[i],52,pz);x.fillStyle='#f2f2f2';x.textAlign='right';x.fillText(RP[i],458,pz);}
+ x.textAlign='center';x.fillStyle='#f2f2f2';x.font='bold 30px sans-serif';x.fillText('NodeMCU',255,560);x.font='20px sans-serif';x.fillText('USB ↑',255,40);
+ return new THREE.CanvasTexture(c);})();
+const pcbM=mat('#161616');
+box([10.2,.63,19],[NX,2.3,NZ],[pcbM,pcbM,mat('#ffffff',{map:nodeTex}),pcbM,pcbM,pcbM]);
+for(const c of[17,26]){const [x]=H(c,2);box([1,1.9,15.2],[x,.95,NZ],'#111');}
+box([3.0,1.0,2.2],[NX,2.9,NZ-9],'#b5b9bd',null,METAL);
+box([6.3,.3,8],[NX,2.75,NZ+5],'#2a2a2a');
+label('NodeMCU في السوكت (USB فوق)',[NX,6.4,NZ-3],{cls:'t',side:'top'});
+for(let i=0;i<15;i++)for(const c of[17,26])joint(c,i+2,null);
+{const [x,z]=H(17,2);label('3V3: مش متوصلة',[x-1,4.5,z-3.4],{cls:'x',side:'top',a:[x,2.7,z]});}
+
+/* ---------- resistors ---------- */
+const bands=['#f2c200','#7d3fbf','#d62828','#c9a227'];
+const leadM=mat('#b9bec4',METAL);
+const lead=(pts,nets)=>add(new THREE.Mesh(new THREE.TubeGeometry(path(pts),30,.07,6,false),leadM),nets);
+const resX=(c1,c2,r,nets,name,lo)=>{const [x1,z]=H(c1,r),[x2]=H(c2,r),xc=(x1+x2)/2;
+ cyl(.45,2.4,[xc,.6,z],'#e3cfa2',nets,[0,0,Math.PI/2]);bands.forEach((c,i)=>cyl(.47,.18,[xc-.85+i*.42,.6,z],c,nets,[0,0,Math.PI/2]));
+ lead([[x1,-.4,z],[x1,.6,z],[xc-1.2,.6,z]],nets);lead([[x2,-.4,z],[x2,.6,z],[xc+1.2,.6,z]],nets);
+ joint(c1,r,nets);joint(c2,r,nets);label(name,[xc+lo[0],lo[1],z+lo[2]],{net:nets[0],side:'top',a:[xc,1,z]});};
+const resV=(c,r1,r2,nets,name,lo)=>{const [x,z1]=H(c,r1),[,z2]=H(c,r2);   /* standing: body over r1, top lead bent to r2 */
+ cyl(.45,2.4,[x,1.9,z1],'#e3cfa2',nets);bands.forEach((col,i)=>cyl(.47,.18,[x,2.8-i*.42,z1],col,nets));
+ lead([[x,-.4,z1],[x,.7,z1]],nets);lead([[x,3.1,z1],[x,3.6,z1],[x,3.6,z2],[x,-.4,z2]],nets);
+ joint(c,r1,nets);joint(c,r2,nets);label(name,[x+lo[0],lo[1],z1+lo[2]],{net:nets[0],side:'top',a:[x,3.4,z1]});};
+resX(11,15,9,['t'],'R3',[0,2.2,1.2]);
+resX(11,15,7,['t'],'R4',[0,2.2,-.2]);
+resX(11,15,5,['t','g'],'R5',[0,2.2,-1.6]);
+resV(6,28,27,['s1d','v'],'R1',[-1.4,5.2,.6]);
+resV(8,28,27,['s1c','v'],'R2',[.2,5.6,-.6]);
+resV(14,28,27,['s2d','v'],'R6',[-.6,5.2,.6]);
+resV(16,28,27,['s2c','v'],'R7',[.8,5.6,-.6]);
+label('مقسّم الجهد: R3 + R4 + R5',[H(4,7)[0],2.5,H(4,7)[1]],{net:'t',side:'top',a:[H(11,7)[0],1,H(11,7)[1]]});
+
+/* ---------- terminal blocks (row 33) ---------- */
+const green='#2f9e5b';
+const TB=[['T1','كهربا حساس 1',2,4,['s1p','g']],['T2','بيانات حساس 1',6,8,['s1d','s1c']],['T3','كهربا حساس 2',10,12,['s2p','g']],['T4','بيانات حساس 2',14,16,['s2d','s2c']]];
+TB.forEach(([name,desc,ca,cb,nets],i)=>{const [xa,z]=H(ca,33),[xb]=H(cb,33),xc=(xa+xb)/2;
+ box([3.9,3.2,3.4],[xc,1.6,z+.9],green,nets);
+ [ca,cb].forEach((c,j)=>{const [x]=H(c,33);cyl(.55,.08,[x,3.24,z+.4],'#cfd3d6',[nets[j]],null,METAL);box([.9,1,.1],[x,1.2,z+2.65],'#0f3d22',[nets[j]]);joint(c,33,[nets[j]]);
+  add(new THREE.Mesh(new THREE.TubeGeometry(smooth([[x,1.2,z+2.8],[x,1.0,z+4],[x+(i-1.5)*.4,.4,z+7]]),20,.18,8,false),mat(NET[nets[j]].c)),[nets[j]]);});
+ label(name+' · '+desc,[xc,2+(i%2)*.5,z+5.4+(i%2)*2.4],{nets,side:'top',a:[xc,3.2,z+1]});});
+label('كابلات CAT5 للحساسين',[H(9,33)[0],1,H(9,33)[1]+11],{cls:'mu',side:'both'});
+
+/* ---------- header to the Uno: column 26, rows 21-29 ---------- */
+const HP=[['5V','v'],['GND','g'],['A4','s1d'],['A5','s1c'],['6','s2d'],['7','s2c'],['8','s1p'],['9','s2p'],['3','t']];
+{const [x,z1]=H(26,21),[,z2]=H(26,29);box([1,1,z2-z1+1],[x,.5,(z1+z2)/2],'#111');}
+HP.forEach(([n,net],i)=>{const r=21+i,[x,z]=H(26,r);box([.22,3.2,.22],[x,1.4,z],'#d9b54a',[net],METAL);
+ add(new THREE.Mesh(new THREE.TubeGeometry(smooth([[x,3,z],[x+1.2,3.6,z],[x+4,2.6,z+(i-4)*.6],[x+7,2,z+(i-4)*1.2]]),20,.2,8,false),mat(NET[net].c)),[net]);
+ label(n,[x+7.8,2,z+(i-4)*1.2],{net,side:'top'});
+ bb([[25,r],[26,r]],net);});
+bb([[24,22],[25,22]],'g');
+label('للـArduino Uno',[H(26,25)[0]+9,4,H(26,25)[1]-9.5],{cls:'t',side:'top'});
+
+/* ---------- back side: tinned lines ---------- */
+bb([[17,9],[16,9],[15,9],[15,8],[15,7]],'t');            /* D5 node: D5 pin, R3, R4 */
+bb([[17,3],[16,3],[15,3],[14,3]],'g');                   /* NodeMCU GND */
+bb([[15,3],[15,4],[15,5]],'g');                          /* to R5 */
+bb([[11,7],[11,6],[11,5]],'t');                          /* R4 - R5 */
+bb([[10,9],[11,9]],'t');                                 /* data in - R3 */
+bb([[6,27],[7,27],[8,27],[9,27],[10,27],[11,27],[12,27],[13,27],[14,27],[15,27],[16,27],[17,27]],'v');  /* 5V for pull-ups */
+[[6,'s1d'],[8,'s1c'],[14,'s2d'],[16,'s2c']].forEach(([c,n])=>bb([[c,28],[c,29],[c,30],[c,31],[c,32],[c,33]],n));
+bb([[2,30],[2,31],[2,32],[2,33]],'s1p');
+bb([[10,30],[10,31],[10,32],[10,33]],'s2p');
+bb([[12,30],[12,31],[12,32],[12,33]],'g');
+bb([[4,33],[4,34],[4,35],[5,35],[6,35],[7,35],[8,35],[9,35],[10,35],[11,35],[12,35],[12,34],[12,33]],'g');
+label('GND تحت الترمينالات (صف 35)',[H(8,35)[0],-2.2,H(8,35)[1]+1.6],{net:'g',side:'bottom'});
+label('5V للمقاومات (صف 27)',[H(12,27)[0],-2.2,H(12,27)[1]-1],{net:'v',side:'bottom'});
+label('D5',[H(16,9)[0],-2.2,H(16,9)[1]+.8],{net:'t',side:'bottom'});
+label('GND الـNodeMCU',[H(15,3)[0]-2,-2.2,H(15,3)[1]-1.2],{net:'g',side:'bottom'});
+
+/* ---------- top side: insulated wires from the header ---------- */
+tw([25,21],[17,27],'v',2.2);
+tw([25,22],[12,30],'g',3.2);
+tw([24,22],[14,3],'g',5.5);
+tw([25,23],[6,30],'s1d',3.8);
+tw([25,24],[8,30],'s1c',3.4);
+tw([25,25],[14,30],'s2d',2.8);
+tw([25,26],[16,30],'s2c',2.4);
+tw([25,27],[2,30],'s1p',4.4);
+tw([25,28],[10,30],'s2p',3.0);
+tw([25,29],[10,9],'t',6.2);
+[[17,27],[12,30],[14,3],[6,30],[8,30],[14,30],[16,30],[2,30],[10,30],[10,9],[24,22]].forEach(([c,r])=>joint(c,r,null));
+
+/* ---------- views, filter, labels ---------- */
+const views={top:{p:[0,78,14],t:[0,0,2]},angle:{p:[30,48,52],t:[0,0,2]},bottom:{p:[0,-74,-8],t:[0,0,1]}};
+let anim=null;
+const go=k=>{const v=views[k],p0=cam.position.clone(),t0=ctl.target.clone(),p1=V(v.p),t1=V(v.t);if(reduce){cam.position.copy(p1);ctl.target.copy(t1);return;}const s0=performance.now();anim=now=>{let f=Math.min(1,(now-s0)/800);f=f<.5?2*f*f:1-((-2*f+2)**2)/2;cam.position.lerpVectors(p0,p1,f);ctl.target.lerpVectors(t0,t1,f);if(f>=1)anim=null;};};
+cam.position.copy(V(views.top.p));ctl.target.copy(V(views.top.t));
+let cur='all';
+const apply=()=>{parts.forEach(m=>{const ns=m.userData.nets||['base'],on=cur==='all'||ns.includes(cur),b=ns.includes('base');[].concat(m.material).forEach(mt=>{mt.opacity=on?1:(b?.35:.08);mt.depthWrite=on||b;});});};
+apply();
+const pick=(id,attr,fn)=>document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset[attr]);});
+pick('views','v',go);pick('nets','n',n=>{cur=n;apply();});
+document.getElementById('lbls').addEventListener('change',e=>lr.domElement.classList.toggle('off',!e.target.checked));
+const updLabels=()=>{const above=cam.position.y>=ctl.target.y;labels.forEach(o=>{const s=o.userData.side,vis=s==='both'||(s==='top')===above;const ns=o.userData.nets,on=cur==='all'||ns.includes(cur)||ns.includes('base');o.visible=vis;o.element.style.opacity=on?1:.15;if(o.userData.line)o.userData.line.visible=vis;});};
+const ro=new ResizeObserver(()=>{const w=st.clientWidth,h=st.clientHeight;cam.aspect=w/h;cam.updateProjectionMatrix();ren.setSize(w,h);lr.setSize(w,h);});ro.observe(st);
+const loop=now=>{requestAnimationFrame(loop);if(anim)anim(now);ctl.update();updLabels();ren.render(scene,cam);lr.render(scene,cam);};
+requestAnimationFrame(loop);
+}
+}
+</script>
+</body>
+</html>

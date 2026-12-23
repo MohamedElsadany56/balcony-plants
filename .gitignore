@@ -1,0 +1,12 @@
+# passwords and tokens: never commit
+secrets.h
+**/secrets.h
+
+# build output and editor files
+build/
+*.bin
+*.elf
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
