@@ -1,92 +1,84 @@
-# Problems we faced and how we solved them
+# Technical findings
 
-**[العربي](../ar/lessons-learned.md)** · [Back to README](../../README.md)
+**[العربية](../ar/lessons-learned.md)** · [Back to README](../../README.md)
 
-These are the real problems we hit while building the system, in the order we hit them. Most of them took hours to find, so they are written down here.
+This document records the non-obvious behaviour I discovered while building the system. None of it is in the sensor's product listing, and most of it took careful measurement to pin down. Each entry gives the observation, the cause I identified, and the design decision that followed.
 
-## The sensor (HW-824 / Chirp clone)
+## The HW-824 sensor
 
-### 1. The sensor ignores I2C unless it is "woken up" at power-on
-**Symptom:** the sensor did not answer at all, or answered once and then stopped.
-**Cause:** the firmware only enters I2C mode if it sees bus traffic during its start-up (about the first 1–9 seconds). Otherwise it stays in its stand-alone "chirp" mode.
-**Fix:** the Uno powers each sensor **from a digital pin** (D8, D9). To restart a sensor it pulls the power pin and both bus lines low for 1 second, powers it again, and keeps sending traffic until the sensor answers.
+### 1. The sensor is a Chirp clone, and its ISP header is also its I2C port
+**Observation:** the board has no labelled I2C pins, only a 6-pin header.
+**Finding:** the HW-824 is a clone of the open-source *Chirp* plant watering alarm. Its ATtiny firmware reuses the ISP programming header for I2C: **MOSI = SDA** (pin 4) and **SCK = SCL** (pin 3), with VCC on pin 2 and GND on pin 6.
+**Decision:** I connect to the ISP header, and I documented the pinout in [hardware.md](hardware.md).
 
-### 2. Reading too soon after power-on gives `-1`
-**Cause:** the sensor acknowledges its address early but only gives readings after start-up is finished (about 10 s).
-**Fix:** keep knocking with register `0x07` (firmware version, which does not start a measurement) until 10 s after power-on, then read.
+### 2. I2C mode is chosen only at power-on
+**Observation:** a sensor that was powered before the Uno started never answered, while a freshly powered one sometimes did.
+**Finding:** the firmware decides its operating mode during start-up. It enters I2C mode only if it sees bus activity in roughly the first 1–9 seconds. Otherwise it stays in its stand-alone "chirp" mode for good.
+**Decision:** I power each sensor from a **GPIO pin** (D8, D9) instead of the 5 V rail. To restart a sensor, the Uno holds VCC, SDA and SCL low for one second, so no power reaches it through the bus lines. It then restores power and keeps generating bus traffic until the sensor responds. The same routine runs automatically whenever a sensor stops answering.
 
-### 3. The bus breaks during a measurement
-**Symptom:** false acknowledgements, and an I2C scan that "found" every address.
-**Cause:** writing register `0x00` starts a measurement that takes about 1 s, and any traffic during it confuses the sensor. Our first "keep-alive" used register `0x00`, which made it worse.
-**Fix:** after starting a measurement, leave the bus **completely idle for 1.5 s**. Knock with `0x07` instead of `0x00`.
+### 3. The address acknowledges before the sensor is ready
+**Observation:** the sensor acknowledged its address almost immediately after power-on, but the first readings were invalid.
+**Finding:** acknowledging its address and producing valid data are two separate stages. Valid measurements are available only about **10 seconds** after power-on.
+**Decision:** after the first acknowledgement I keep the sensor in I2C mode by "knocking" until the 10-second mark, and only then read.
 
-### 4. Clock stretching vs. the Uno's I2C timeout
-**Symptom:** `write error 5` and `-1` readings.
-**Cause:** the sensor holds the clock line low while it works. The Uno's `Wire` library times out after 25 ms.
-**Fix:** `Wire.setWireTimeout(1000000, true)` (1 s) on the hardware bus, and a software I2C that waits up to 2 s for the clock on the second bus.
+### 4. Not every register is safe as a keep-alive
+**Observation:** using register `0x00` as the keep-alive produced false acknowledgements, and a bus scan reported a device on every address.
+**Finding:** writing register `0x00` **starts a measurement** that takes about one second, and any bus traffic during that time corrupts the sensor's I2C state machine.
+**Decision:**
+- The keep-alive writes register `0x07` (firmware version), which does **not** trigger a measurement.
+- After starting a measurement, the bus stays **completely idle for 1.5 s** before the result is read.
 
-### 5. Both sensors have the same address, and changing it did not work
-**Cause:** both sensors come at `0x20`. Writing a new address (register `0x01`, then reset `0x06`) did not stick after a power cycle.
-**Fix:** **one I2C bus per sensor**: hardware I2C on A4/A5 and software I2C on D6/D7.
+### 5. Clock stretching exceeds the AVR `Wire` timeout
+**Observation:** intermittent `endTransmission` error 5 (timeout) and `-1` readings.
+**Finding:** the sensor holds SCL low (clock stretching) for longer than the default timeout of the AVR `Wire` library (25 ms).
+**Decision:** `Wire.setWireTimeout(1000000, true)` (1 s) on the hardware bus. The software bus waits up to 2 s for SCL to be released.
 
-### 6. One sensor "died", but had really moved to address `0x07`
-**Symptom:** the second sensor never answered, in any wiring arrangement. Wiring, power and short-circuit tests all passed.
-**Cause:** our earlier address-change attempts had silently changed that sensor's address to `0x07`. The code only looked at `0x20`.
-**How we found it:** a sketch that scans **all 127 addresses** right after power-on ([address_scan.ino](../../firmware/tools/address_scan/address_scan.ino)).
-**Fix:** the Uno now **finds each sensor's address by itself** at every restart.
+### 6. Changing the I2C address is unreliable and can fail silently
+**Observation:** both sensors ship at address `0x20`. Writing a new address (register `0x01`, then reset with `0x06`) appeared to have no effect after a power cycle. Later, one sensor stopped answering altogether, even though power, continuity and short-circuit tests all passed.
+**Finding:** a scan of **all 127 addresses** right after a power cycle showed that the "dead" sensor was answering at `0x07`. One of the earlier address writes had taken effect, at an address I had not expected. Writing it back to `0x20` did not take effect.
+**Decisions:**
+- I abandoned address changes and gave **each sensor its own bus**: the Uno's hardware I2C on A4/A5, and a software I2C with clock-stretching support on D6/D7.
+- The Uno now **discovers each sensor's address** on every restart, so the system works whichever address a sensor reports.
+- The scan is kept as a diagnostic tool: [address_scan.ino](../../firmware/tools/address_scan/address_scan.ino).
 
-### 7. Every sensor has its own baseline
-**Symptom:** both sensors in the air read differently (about 356 and 287).
-**Cause:** component tolerances and different firmware. This is normal.
-**Fix:** a separate alarm level and "wet" level for each zone, plus calibration buttons in the bot (📏 dry now / wet now).
+### 7. Raw readings are not comparable between sensors
+**Observation:** two sensors in the same air read about 356 and 287.
+**Finding:** every unit has its own baseline, because of component tolerances and possibly different firmware builds. The raw value only means something relative to the same sensor.
+**Decision:** each zone has its own alarm threshold and "wet" threshold, and I added one-tap calibration to the bot (📏 *dry now* / *wet now*).
 
-## Wiring and power
+## Power
 
-### 8. The NodeMCU's USB kept the sensors powered
-**Symptom:** the Uno "switched off" a sensor, but it kept running, so the restart trick did not work.
-**Cause:** the NodeMCU's USB power was reaching the shared 5 V rail through Vin, which backfed the sensors.
-**Fix:** separate USB power for each board, and **NodeMCU Vin/3V3 not connected** to the rail. Only GND is shared.
+### 8. A USB-powered board can back-feed the sensor rail
+**Observation:** the Uno switched a sensor's power pin off, yet the sensor kept running, so the restart in finding 2 had no effect.
+**Finding:** the NodeMCU's Vin pin was tied to the shared 5 V rail. Its own USB supply back-fed the rail and kept the sensors powered regardless of the Uno's pins.
+**Decision:** each board has its own supply and **only GND is shared**. Any design that relies on power-cycling a peripheral has to check every path power can take to reach it.
 
-### 9. 5 V into a 3.3 V input
-**Fix:** a voltage divider (4.7k on top, 2 × 4.7k below) on the Uno D3 → NodeMCU D5 data wire.
+## ESP8266 firmware
 
-### 10. Shorts on the soldered perfboard
-**Symptom:** the multimeter beeped between 5 V and GND, then between a sensor's VCC and GND.
-**Cause:** solder bridges between neighbouring pads.
-**Fix:** check continuity of every rail **with the power off** before you power the board. Use the beep test only with the power disconnected, or the readings are wrong.
+### 9. TLS memory is the limiting resource
+**Observation:** after I added Google Sheets logging, the NodeMCU rebooted repeatedly, and the serial log showed `last failed alloc call ... (3080)`.
+**Finding:** one BearSSL connection with default buffers needs more than 20 KB of heap. Together with the Telegram response buffer, the JSON documents and the logging queue, that is more than the ESP8266 has left once WiFi is running.
+**Decisions:**
+- I ask each server for **TLS Maximum Fragment Length** negotiation (`probeMaxFragmentLength`) and use smaller buffers when the server supports it. Telegram does, which saves about 12 KB.
+- **Only one TLS connection is open at a time:** the Telegram connection is closed before the Google request.
+- The logging queue is limited to 20 rows, and all texts are kept in flash (`F()`).
+- The firmware prints free heap and the largest free block every minute.
 
-### 11. SDA and SCL swapped on one sensor
-**Symptom:** one sensor answered only when the code swapped the two lines.
-**Cause:** the jumpers behind the terminal block were in a different color order for each sensor.
-**Fix:** **one color code** for both sensors: green = SDA, yellow = SCL, orange = power. Map each CAT5 wire to the same pin role.
+### 10. Arabic text doubles the buffer requirements
+**Finding:** Arabic characters take 2 bytes each in UTF-8. Telegram updates for button presses also include the full text and keyboard of the message the button belongs to. With the library's default 1500-byte limit, such updates could fail to parse, and an update that is never parsed is never acknowledged.
+**Decision:** I raised `maxMessageLength` to 3000 bytes, kept message texts short, and edit messages in place instead of sending long new ones.
 
-### 12. Pull-up resistors that were not connected
-**Causes:** on long breadboards, the **power rails are split in the middle**. Some resistors also sat across the centre gap, in a different half from their wire.
-**Fix:** bridge the rail halves, and keep each resistor leg in the same column and the same half as its wire. A useful check: with pull-ups to 5 V, the lines stay HIGH even when the sensor is off.
+### 11. Arduino's automatic prototypes break custom types
+**Observation:** `'Item' does not name a type` in code that was correct.
+**Finding:** the Arduino build inserts function prototypes before the first function definition. If a `struct` is declared after that point, the prototypes that use it come before the type exists.
+**Decision:** all `struct` and `enum` declarations come before the first function in the sketch.
 
-## Software
+## Cloud services
 
-### 13. The NodeMCU kept rebooting (out of memory)
-**Symptom:** the bot was slow and never showed readings. The Serial Monitor showed `last failed alloc call ... (3080)` and a stack dump.
-**Cause:** a TLS connection (about 23 KB) plus 4 KB Telegram buffers, the JSON documents and the sheet queue did not fit in the ESP8266's RAM.
-**Fix:** smaller TLS buffers where the server allows them (`probeMaxFragmentLength` + `setBufferSizes`), only one TLS connection at a time, a smaller queue (20 rows), and a free-memory printout every minute.
+### 12. Telegram privacy mode hides menu buttons in groups
+**Finding:** in groups, bots run in *privacy mode* by default and do not receive ordinary messages. Reply-keyboard buttons send ordinary messages, so they silently did nothing. Inline buttons (callback queries) are always delivered.
+**Decision:** disable privacy mode with @BotFather (`/setprivacy`), then re-add the bot to the group. Every important action is also available as an inline button.
 
-### 14. `'Item' does not name a type`
-**Cause:** the Arduino IDE adds function declarations at the top of the sketch, **before** the `struct` definitions they use.
-**Fix:** put all `struct`/`enum` definitions before the first function in the file.
-
-### 15. Menu buttons in a Telegram group did nothing
-**Cause:** bots in groups have "privacy mode" on by default, so they do not receive plain messages, including menu button presses.
-**Fix:** @BotFather → `/setprivacy` → **Disable**, then remove the bot from the group and add it again. Inline buttons work either way.
-
-### 16. Google Apps Script answers with a redirect
-**Cause:** a successful POST to an Apps Script web app returns **302**. Following the redirect with POST can run the script twice.
-**Fix:** do not follow redirects, and count 302 as delivered. Waterings, alerts and faults carry an ID, so a repeat updates the same row.
-
-### 17. Passwords in the code
-**Fix:** all secrets live in `secrets.h`, which is in `.gitignore`. Only `secrets.example.h` is committed. Check the quotes in that file: a missing `"` breaks the build.
-
-## Weather protection
-
-### 18. Silicone can corrode the sensor
-Common silicone that smells of vinegar releases acetic acid. Use **neutral-cure** silicone, conformal coating, or hot glue, only on the electronics. Seal the cut edges of the probe, and recalibrate after coating.
+### 13. Google Apps Script answers a successful POST with a redirect
+**Finding:** a web app runs `doPost` and then answers **302** with a link to the result. Following that redirect with POST can run the script a second time.
+**Decision:** the firmware does not follow redirects and treats 302 as delivered. Every watering, reminder and fault carries a unique ID, so the script updates the existing row if a request arrives twice.

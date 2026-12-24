@@ -1,24 +1,24 @@
 # 🌿 Balcony Plants: Smart Watering Reminder
 
-**[اقرأ بالعربي](README.ar.md)**
+**[النسخة العربية](README.ar.md)**
 
-A home-built system that watches the soil moisture of balcony plants and reminds the family on **Telegram** when they need water. It records **who** watered, logs every reading to **Google Sheets** with the local weather, and is designed to grow into **automatic watering** and a **mobile app**.
+I built this system to monitor the soil moisture of the plants on my balcony and to remind my family on **Telegram** when they need water. It records **who** watered each zone, logs every reading to **Google Sheets** together with the local weather, and is designed to grow into **automatic watering** and a **mobile app**.
 
 ![Breadboard design](hardware/images/breadboard-angle.png)
 
-## What it does today
+## Features
 
-| Feature | Details |
+| Feature | Description |
 |---|---|
-| 🌱 Two zones | Shelves (small pots) and big pots, one HW-824 capacitive sensor each |
-| 💬 Telegram bot | Buttons instead of typed commands, Arabic and English |
-| 👨‍👩‍👧 Family group | Reminders go to a group, and the bot records who watered ("🙋 I watered it") |
-| 🔕 Calm notifications | Waits 30 min before the first reminder, then repeats after 1 h and 3 h (max 3 a day), with quiet hours |
-| ⚠️ Fault alerts | Only after a sensor has been down for 30 minutes, at most once every 6 hours |
-| 📊 Google Sheets | Hourly readings, waterings (who, before and after), reminders, sensor faults and a daily summary, plus the weather in Sadat City |
-| 📶 Over-the-air updates | New code can be uploaded over WiFi |
+| 🌱 Two zones | Shelves (small pots) and big pots, each monitored by an HW-824 capacitive sensor |
+| 💬 Telegram bot | Button-driven interface in Arabic and English |
+| 👨‍👩‍👧 Family group | Reminders are posted to a shared group, and the bot records who watered ("🙋 I watered it") |
+| 🔕 Notification policy | A 30-minute confirmation window, reminders spaced at 1 h and 3 h (at most 3 per day), and quiet hours |
+| ⚠️ Fault reporting | A sensor must be unavailable for 30 minutes before a fault is reported, with at most one report every 6 hours |
+| 📊 Data logging | Hourly readings, watering events (who, before and after), reminders, sensor faults and a daily summary, with weather data for Sadat City |
+| 📶 OTA updates | Firmware updates over WiFi |
 
-## How it works
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -31,21 +31,23 @@ flowchart LR
     G -- weather --> W[Open-Meteo]
 ```
 
-- The **Arduino Uno** reads both sensors. Each sensor has its own I2C bus, and the Uno powers each one from a pin so it can restart a stuck sensor by itself.
-- The **NodeMCU** does WiFi only: Telegram, the time, and logging to the sheet.
-- The **Google Apps Script** writes the rows and adds the weather.
+I split the work between two boards on purpose:
 
-## Repository layout
+- The **Arduino Uno** handles everything time-critical on the sensor side. Each sensor has its own I2C bus and is powered from a GPIO pin, so the Uno can power-cycle a sensor that stops responding.
+- The **NodeMCU** handles connectivity only: Telegram, network time, and logging to the spreadsheet.
+- A **Google Apps Script** web app writes the rows to the spreadsheet and enriches them with weather data.
+
+## Repository structure
 
 ```
 firmware/
-  uno_sensors/       Arduino Uno: reads the two sensors
-  balcony_bot/       NodeMCU: Telegram bot, notifications, Google Sheets
-  tools/             Test sketches: address scan and wiring check
+  uno_sensors/       Arduino Uno: sensor acquisition
+  balcony_bot/       NodeMCU: Telegram bot, notifications, data logging
+  tools/             Diagnostic sketches: I2C address scan, wiring check
 google-sheets/       Apps Script for the logging spreadsheet
 hardware/
   designs/           Interactive 3D designs (open in a browser)
-  images/            Pictures of the designs
+  images/            Renders of the designs
 docs/
   en/                English documentation
   ar/                Arabic documentation
@@ -53,28 +55,28 @@ docs/
 
 ## Documentation
 
-| | English | العربي |
+| Topic | English | العربية |
 |---|---|---|
-| Parts and wiring | [hardware.md](docs/en/hardware.md) | [hardware.md](docs/ar/hardware.md) |
-| Setup step by step | [setup.md](docs/en/setup.md) | [setup.md](docs/ar/setup.md) |
-| How the software works | [how-it-works.md](docs/en/how-it-works.md) | [how-it-works.md](docs/ar/how-it-works.md) |
-| Problems we faced and how we solved them | [lessons-learned.md](docs/en/lessons-learned.md) | [lessons-learned.md](docs/ar/lessons-learned.md) |
-| Coming next: automatic watering and a mobile app | [roadmap.md](docs/en/roadmap.md) | [roadmap.md](docs/ar/roadmap.md) |
+| Hardware, wiring and component choices | [hardware.md](docs/en/hardware.md) | [hardware.md](docs/ar/hardware.md) |
+| Installation and configuration | [setup.md](docs/en/setup.md) | [setup.md](docs/ar/setup.md) |
+| Software design | [how-it-works.md](docs/en/how-it-works.md) | [how-it-works.md](docs/ar/how-it-works.md) |
+| Technical findings | [lessons-learned.md](docs/en/lessons-learned.md) | [lessons-learned.md](docs/ar/lessons-learned.md) |
+| Roadmap: automatic watering and mobile app | [roadmap.md](docs/en/roadmap.md) | [roadmap.md](docs/ar/roadmap.md) |
 
 ## Quick start
 
-1. Wire it up as shown in [hardware.md](docs/en/hardware.md).
-2. Upload `firmware/uno_sensors` to the Uno.
-3. Copy `firmware/balcony_bot/secrets.example.h` to `secrets.h`, fill in your own values, and upload `firmware/balcony_bot` to the NodeMCU.
-4. Set up the sheet and the Telegram group with [setup.md](docs/en/setup.md).
+1. Assemble the circuit as described in [hardware.md](docs/en/hardware.md).
+2. Upload `firmware/uno_sensors` to the Arduino Uno.
+3. Copy `firmware/balcony_bot/secrets.example.h` to `secrets.h`, fill in your values, and upload `firmware/balcony_bot` to the NodeMCU.
+4. Configure the spreadsheet and the Telegram group by following [setup.md](docs/en/setup.md).
 
-> 🔒 `secrets.h` holds your WiFi password, bot token and sheet key. It is listed in `.gitignore`. Never commit it.
+> 🔒 `secrets.h` contains the WiFi password, the bot token and the spreadsheet key. It is excluded by `.gitignore` and must never be committed.
 
 ## Roadmap
 
-- [x] Two sensors, Telegram reminders
-- [x] Buttons, Arabic/English, family group, who watered
-- [x] Google Sheets logging with weather
+- [x] Two-zone monitoring with Telegram reminders
+- [x] Button interface, Arabic/English, family group, watering attribution
+- [x] Google Sheets logging with weather data
 - [ ] Statistics and watering prediction in the bot
 - [ ] **Automatic watering** with pumps or valves
 - [ ] **Mobile app**
@@ -83,4 +85,4 @@ Details: [roadmap.md](docs/en/roadmap.md)
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+Released under the MIT License. See [LICENSE](LICENSE).

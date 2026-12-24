@@ -1,17 +1,33 @@
-# How the software works
+# Software design
 
-**[العربي](../ar/how-it-works.md)** · [Back to README](../../README.md)
+**[العربية](../ar/how-it-works.md)** · [Back to README](../../README.md)
 
 ## Arduino Uno: `firmware/uno_sensors`
 
-- **Two buses.** The big pots sensor is on the Uno's built-in I2C (A4/A5). The shelves sensor is on a software I2C (D6/D7) that waits while the sensor holds the clock line ("clock stretching").
-- **Restart = I2C mode.** The sensor only enters I2C mode if it sees bus traffic while it starts up. So the Uno switches the sensor off (power pin and both lines low) for 1 second, switches it on, and looks for it on every address until it answers. Then it keeps "knocking" (writing register `0x07`, the firmware version, which does not start a measurement) until 10 seconds after power-on.
-- **Reading.** Write register `0x00` to start a measurement, leave the bus **completely idle for 1.5 s**, then read 2 bytes. Up to 3 tries. If a sensor still fails, the Uno restarts it once.
-- **Output.** Every 10 s: `M,<shelves>,<big pots>` on D3 (to the NodeMCU) and on USB. `-1` means no answer.
+### Buses
+- **Port 0:** the hardware I2C on A4/A5 (big pots), with a 1-second timeout to allow for clock stretching.
+- **Port 1:** a software I2C on D6/D7 (shelves). It is open-drain and waits up to 2 s while the sensor holds SCL low.
+
+### Sensor restart
+The restart is what puts a sensor into I2C mode:
+
+1. Drive VCC, SDA and SCL low for 1 s, so the sensor is fully unpowered.
+2. Restore power and scan addresses 1–127 until exactly one device answers. Its address is stored.
+3. Keep knocking with register `0x07` (firmware version) until 10 s after power-on.
+
+### Measurement
+1. Write register `0x00` to start a measurement.
+2. Leave the bus idle for 1.5 s.
+3. Read 2 bytes. Invalid values (`0` or `0xFFFF`) are rejected.
+
+Each read is attempted up to three times, and a sensor that still fails is restarted once.
+
+### Output
+Every 10 s the Uno sends `M,<shelves>,<big pots>` on D3 (SoftwareSerial, 9600 baud) and on USB. `-1` means the sensor did not answer.
 
 ## NodeMCU: `firmware/balcony_bot`
 
-### Watering logic (checked every minute)
+### State machine (evaluated every minute)
 
 ```mermaid
 stateDiagram-v2
@@ -23,58 +39,60 @@ stateDiagram-v2
     WATERED --> OK: after 15 min, "after" reading is logged
 ```
 
-- **Watering is detected** when the reading rises by at least 30 compared with the lowest value of the last 10 minutes. There is one event per zone per hour.
-- **Who watered:** if the sensor noticed it, the bot asks in the group and shows **🙋 I watered it**. The first person to press it is recorded. If someone pressed **💧 I watered** first, their name is used. The question closes after 2 hours, and then the sheet says `Unknown`.
-- **Too little water:** 15 minutes after watering, if the reading is still below the "wet" level, the message says to add half the amount again.
+- **Watering detection:** the current value is compared with the lowest value of the last 10 minutes. A rise of 30 or more counts as watering. One event per zone per hour is recorded.
+- **Attribution:** when the sensor detects watering, the bot asks the group with a **🙋 I watered it** button, and the first person to press it is recorded. If someone pressed **💧 I watered** beforehand, that name is used. The question closes after two hours, and otherwise the sheet records `Unknown`.
+- **Adequacy check:** 15 minutes after watering, if the reading is still below the "wet" threshold, the message suggests adding half the amount again.
 
-### Notification rules
+### Notification policy
+
+I designed the notifications to be useful without being noisy:
 
 | Rule | Value |
 |---|---|
-| Below the alarm level before the first reminder | 30 minutes |
-| Repeats | after 1 hour, then after 3 hours |
-| Reminders per zone per day | at most 3 |
-| Quiet hours (no messages) | 23:00 to 07:00 (changeable) |
-| Sensor down before a fault message | 30 minutes |
-| Uno link down before a fault message | 15 minutes |
-| Fault messages per sensor | at most one every 6 hours |
-| Automatic messages per hour | at most 6 |
+| Time below the threshold before the first reminder | 30 min |
+| Follow-up reminders | after 1 h, then after 3 h |
+| Reminders per zone per day | 3 |
+| Quiet hours | 23:00–07:00 (configurable) |
+| Sensor outage before a fault is reported | 30 min |
+| Uno link outage before a fault is reported | 15 min |
+| Fault reports per sensor | 1 every 6 h |
+| Automatic messages per hour | 6 |
 
-Levels (⚙️ Settings → 🔔 Notifications):
-- **All:** reminders, faults, recovery messages and a daily summary at 21:00.
+**Levels** (⚙️ Settings → 🔔 Notifications):
+- **All:** reminders, faults, recoveries and a daily summary at 21:00.
 - **Important:** reminders and long faults.
-- **Quiet:** only the first reminder.
+- **Quiet:** the first reminder only.
 
-When both zones need water around the same time, they share one message. Messages are **edited in place**: when a zone is watered, its line changes to "✅ watered at 16:15 — by Ahmed" instead of the bot sending a new message.
+When both zones need water at about the same time, they share one message. Messages are **edited in place**: once a zone is watered, its line becomes "✅ watered at 16:15 — by Ahmed" instead of a new message being sent.
 
 ### Telegram interface
 
-- **Menu keyboard:** 📊 Status · 💧 I watered · ⏰ Snooze · ⚙️ Settings · ❓ Help
-- **Settings (admin only):** 🎚 Alarm levels (±10/±50 and 💾 Save) · 📏 Calibrate (dry now / wet now) · 🔔 Notifications · 🌐 Language
-- **Snooze:** 30 min · 1 h · 3 h · tomorrow morning · cancel
-- **Typed commands** still work: `/status /snooze /settings /menu /help`, and for the admin `/setgroup /unsetgroup /alarm 1 330 /wet 1 420 /test`.
-- Settings are saved in flash (EEPROM), so they survive restarts.
+| Element | Contents |
+|---|---|
+| Menu keyboard | 📊 Status · 💧 I watered · ⏰ Snooze · ⚙️ Settings · ❓ Help |
+| Settings (administrator only) | 🎚 Alarm levels · 📏 Calibrate · 🔔 Notifications · 🌐 Language |
+| Snooze | 30 min · 1 h · 3 h · tomorrow morning · cancel |
+| Text commands | `/status /snooze /settings /menu /help`, and for the administrator `/setgroup /unsetgroup /alarm /wet /test` |
 
-### Google Sheets logging
+Settings are stored in flash (EEPROM) and survive restarts. The language can be Arabic or English, and every text is kept in flash memory.
 
-The NodeMCU POSTs JSON to the Apps Script web app: `{"key": SHEET_KEY, "items": [...]}`.
+### Data logging
 
-| Item type | When | Sheet tab |
+The NodeMCU sends JSON to the Apps Script web app: `{"key": SHEET_KEY, "items": [...]}`.
+
+| Item type | Sent | Tab |
 |---|---|---|
 | `reading` | every hour, on the hour | Readings |
-| `watering` / `watering_update` | at watering, then "after" 15 min later, and the name | Waterings |
-| `alert` / `alert_update` | each reminder, then minutes until watered | Alerts |
-| `fault_start` / `fault_end` | outages of 30 min or more | Sensor Faults |
+| `watering`, `watering_update` | at the event, then the "after" value 15 min later, and the name | Waterings |
+| `alert`, `alert_update` | each reminder, then minutes until watering | Alerts |
+| `fault_start`, `fault_end` | outages of 30 min or longer | Sensor Faults |
 
-- Rows wait in memory (up to 20) while the internet is down, and are sent 6 at a time.
-- Google answers a successful POST with a **302 redirect**, which the board counts as delivered.
-- The script adds the **temperature and humidity in Sadat City** from Open-Meteo, and builds the **Daily Summary** (min, max, average, drying per day, waterings, who watered, temperature, sensor uptime) when the first reading of a new day arrives.
+- Up to 20 items wait in RAM while the network is down. They are sent 6 per request.
+- An HTTP **302** response counts as delivered (see [technical findings](lessons-learned.md)).
+- The script adds the temperature and humidity in **Sadat City** from Open-Meteo. It builds the **Daily Summary** when the first reading of a new day arrives: minimum, maximum and average, drying rate per day, waterings, who watered, temperature, and sensor uptime.
 
-### Memory
-
-The ESP8266 has about 80 KB of RAM. To stay safe, the code:
-- asks Telegram for smaller TLS buffers (`probeMaxFragmentLength`), which saves about 12 KB;
-- closes the Telegram connection before it opens the Google one, so only one TLS connection is open at a time;
-- keeps all texts in flash (`F()`).
-
-It prints free memory every minute (`heap`, `biggest block`).
+### Memory management
+- TLS Maximum Fragment Length is negotiated where the server supports it.
+- Only one TLS connection is open at a time.
+- All strings are in flash (`F()`).
+- Free heap and the largest free block are printed every minute.

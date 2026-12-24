@@ -1,75 +1,80 @@
-# Setup, step by step
+# Installation and configuration
 
-**[العربي](../ar/setup.md)** · [Back to README](../../README.md)
+**[العربية](../ar/setup.md)** · [Back to README](../../README.md)
 
-## 1. Arduino IDE
+These are the steps I follow to bring the system up from scratch.
+
+## 1. Development environment
 
 1. Install **Arduino IDE 2**.
-2. Add the ESP8266 boards: *File → Preferences → Additional boards manager URLs*:
+2. Add ESP8266 support. Under *File → Preferences → Additional boards manager URLs*, add
    `https://arduino.esp8266.com/stable/package_esp8266com_index.json`, then install **esp8266** from the Boards Manager.
-3. From the Library Manager install **UniversalTelegramBot** (Brian Lough) and **ArduinoJson** (Benoit Blanchon).
+3. Install these libraries from the Library Manager:
+   - **UniversalTelegramBot** (Brian Lough)
+   - **ArduinoJson** (Benoit Blanchon)
 
-## 2. Arduino Uno
+## 2. Arduino Uno firmware
 
-1. Open `firmware/uno_sensors/uno_sensors.ino`.
-2. Board: **Arduino Uno**. Upload.
-3. Open the Serial Monitor at **9600**. You should see:
+1. Open `firmware/uno_sensors/uno_sensors.ino` and select **Arduino Uno**.
+2. Upload, then open the Serial Monitor at **9600 baud**. The expected output is:
    ```
    === Uno sensor reader ===
    Plug 1: sensor awake at 0x20
    Plug 0: sensor awake at 0x7
    M,360,288
    ```
-   A sensor can answer on any address. The Uno finds it by itself.
+   Each sensor's address is discovered automatically, so it does not need to be `0x20`.
 
 ## 3. Telegram bot
 
-1. In Telegram, talk to **@BotFather**: `/newbot`, choose a name, and copy the **token**.
-2. Get your own user id (for example from **@userinfobot**). This is the **admin** id.
-3. So that the menu buttons also work in a group: in @BotFather send `/setprivacy`, choose the bot, then **Disable**.
+1. Create a bot with **@BotFather** (`/newbot`) and keep the **token**.
+2. Find your Telegram user ID (for example with **@userinfobot**). This account becomes the **administrator**.
+3. Disable group privacy so that menu buttons work in groups: in @BotFather send `/setprivacy`, select the bot, then choose **Disable**.
 
-## 4. Google Sheet
+## 4. Google Sheets logger
 
-1. Create a new sheet at [sheets.new](https://sheets.new), for example `Balcony Plants`.
-2. *Extensions → Apps Script*. Delete the sample code and paste `google-sheets/Code.gs`.
-3. Change `SECRET` near the top to a long password of your own. Save.
-4. Choose `setup` next to **Run** and press **Run**. Allow the permissions. If you see "Google hasn't verified this app", press *Advanced → Go to … (unsafe)*: it is your own script.
-5. *Deploy → New deployment →* ⚙️ *Web app*. **Execute as: Me**, **Who has access: Anyone**. Press Deploy and copy the **Web app URL**.
-6. Test: open the URL in a browser. You should see `"Balcony logger is running"`. In the sheet, reload, then *Balcony → Add a test reading*.
+1. Create a spreadsheet at [sheets.new](https://sheets.new).
+2. Open *Extensions → Apps Script*, replace the sample code with `google-sheets/Code.gs`, and save.
+3. Set `SECRET` at the top of the script to a long random string.
+4. Select `setup` and press **Run**, then grant the requested permissions. The script creates five tabs: Readings, Waterings, Alerts, Sensor Faults and Daily Summary.
+5. Deploy it as a web app: *Deploy → New deployment →* ⚙️ *Web app*, with **Execute as: Me** and **Who has access: Anyone**. Keep the **Web app URL**.
+6. Verify the deployment:
+   - Opening the URL in a browser should return `"Balcony logger is running"`.
+   - *Balcony → Add a test reading* should add a row that includes the temperature.
 
-> When you change the script later, use *Deploy → Manage deployments → ✏️ → New version* so the URL stays the same.
+> When the script changes, update the existing deployment (*Manage deployments → ✏️ → New version*) so the URL stays the same.
 
-## 5. NodeMCU
+## 5. NodeMCU firmware
 
-1. Copy `firmware/balcony_bot/secrets.example.h` to `firmware/balcony_bot/secrets.h` and fill it in:
-   ```cpp
-   const char* WIFI_SSID = "your WiFi name";
-   const char* WIFI_PASS = "your WiFi password";
-   #define BOT_TOKEN "token from BotFather"
-   #define CHAT_ID   "your Telegram user id (admin)"
-   const char* OTA_PASS  = "password for uploading over WiFi";
-   const char* SHEET_URL = "Web app URL";
-   const char* SHEET_KEY = "the same SECRET as in Code.gs";
-   ```
-   Check the quotes: every value starts and ends with `"`.
-2. Board: **NodeMCU 1.0 (ESP-12E Module)**. Upload with the USB cable the first time.
-3. Serial Monitor at **74880**. Every minute it prints something like:
+1. Copy `firmware/balcony_bot/secrets.example.h` to `secrets.h` in the same folder and fill in every value:
+
+   | Name | Value |
+   |---|---|
+   | `WIFI_SSID`, `WIFI_PASS` | WiFi network and password |
+   | `BOT_TOKEN` | Token from @BotFather |
+   | `CHAT_ID` | Administrator's Telegram user ID |
+   | `OTA_PASS` | Password for over-the-air uploads |
+   | `SHEET_URL` | Apps Script web app URL |
+   | `SHEET_KEY` | Exactly the same string as `SECRET` in the script |
+
+2. Select **NodeMCU 1.0 (ESP-12E Module)** and upload over USB the first time.
+3. Open the Serial Monitor at **74880 baud**. A status line appears every minute:
    ```
    Uno 355 288 | heap 29496, biggest block 18536 | sheet queue 0
    ```
-4. Later uploads can go over WiFi: choose the network port **balcony-bot** and type `OTA_PASS`.
+4. From then on, firmware can be uploaded over WiFi through the network port **balcony-bot**.
 
 ## 6. Family group
 
-1. Create a Telegram group, then add the bot and the family.
-2. As the admin, send **`/setgroup`** inside the group. Reminders now go there.
-3. Choose the language when the bot asks (🇪🇬 عربي / 🇬🇧 English). You can change it later in ⚙️ Settings.
+1. Create a Telegram group, then add the bot and the family members.
+2. From the administrator account, send **`/setgroup`** inside the group. Reminders are then posted there.
+3. Choose the interface language when prompted (🇪🇬 العربية / 🇬🇧 English). It can be changed later in ⚙️ Settings.
 
 ## 7. Calibration
 
-The raw number goes **up** as the soil gets wetter, and every sensor has its own baseline. Calibrate each zone separately:
+The raw value **rises** with soil moisture, and every sensor has its own baseline, so I calibrate each zone separately:
 
-1. When the soil is dry and really needs water: ⚙️ Settings → 📏 Calibrate → **dry now**.
-2. Water, wait 15 minutes, then press **wet now**.
+1. When the soil is dry enough to need watering: ⚙️ Settings → 📏 Calibrate → **dry now**. This sets the alarm threshold.
+2. Water, wait 15 minutes, then press **wet now**. This sets the "well watered" threshold.
 
-You can also fine-tune with 🎚 Alarm levels (±10 / ±50, then 💾 Save).
+Thresholds can also be adjusted in steps of ±10 or ±50 under 🎚 Alarm levels, then saved with 💾 Save.

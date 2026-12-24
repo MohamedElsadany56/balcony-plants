@@ -1,25 +1,25 @@
-# Roadmap: automatic watering and a mobile app
+# Roadmap
 
-**[العربي](../ar/roadmap.md)** · [Back to README](../../README.md)
+**[العربية](../ar/roadmap.md)** · [Back to README](../../README.md)
 
-## Done
+## Completed
 
-- [x] Two HW-824 sensors on the Arduino Uno, each on its own I2C bus, restarted automatically
-- [x] NodeMCU Telegram bot: buttons, Arabic/English, family group, who watered
-- [x] Calm notifications: confirmation delay, spaced reminders, quiet hours, fault debounce
-- [x] Google Sheets logging: hourly readings, waterings, reminders, faults, daily summary, weather
-- [x] Over-the-air updates
+- [x] Two HW-824 sensors on independent I2C buses, with automatic recovery
+- [x] Telegram bot with buttons, Arabic and English, family group and watering attribution
+- [x] Notification policy: confirmation window, spaced reminders, quiet hours, fault debouncing
+- [x] Google Sheets logging: readings, waterings, reminders, faults, daily summary and weather
+- [x] Over-the-air firmware updates
 
 ## Next: statistics in the bot
 
-- `/stats`: a weekly summary in Telegram (drying speed, waterings, who watered most)
-- **Prediction:** "the big pots will need water tomorrow around 3 pm", from the drying speed and the temperature
-- A weekly summary every Friday
-- The sheet's Apps Script will return these numbers as JSON (`doGet`), so the bot and the app use the same calculation
+- A `/stats` command with a weekly summary: drying rate, watering frequency and attribution.
+- **Prediction** of the next watering from the drying rate and the temperature, for example "the big pots will need water tomorrow at about 15:00".
+- A weekly summary every Friday.
+- The Apps Script will expose these figures as JSON (`doGet`), so the bot and the mobile app use the same calculation.
 
-## Phase 2: automatic watering 💧
+## Phase 2: automatic watering
 
-### Hardware plan
+### Hardware
 
 ```mermaid
 flowchart LR
@@ -30,69 +30,70 @@ flowchart LR
     PS[12 V supply] --> M1 & M2
 ```
 
-| Part | Notes |
+| Component | Purpose |
 |---|---|
-| 2 small DC pumps (or 12 V solenoid valves if there is a tap) | One per zone, with tubing and drippers |
-| 2 logic-level MOSFET modules or a 2-channel relay module | Each with a **flyback diode** across the pump |
-| 12 V power supply | Separate from the boards. **Its GND joins the Uno GND** |
-| Water tank with a float switch | Stops the pumps when it is empty |
+| Two small DC pumps, or 12 V solenoid valves where mains water is available | One per zone, with tubing and drippers |
+| Two logic-level MOSFET modules or a two-channel relay module | Switching the pumps. Each pump has a **flyback diode** |
+| 12 V power supply | Kept separate from the logic supplies, with its GND joined to the Uno's |
+| Tank with a float switch | Prevents dry running |
 
-- **Control wire:** NodeMCU D6 (TX) → Uno D2. The Uno already has `SoftwareSerial link(2, 3)`, so D2 is free as its receive pin. 3.3 V is just above the Uno's HIGH threshold. Add a small level shifter if it is unreliable.
-- **Free Uno pins:** D4, D5, D10–D13, A0–A3.
+- **Command link:** NodeMCU D6 (TX) → Uno D2. The Uno already defines `SoftwareSerial link(2, 3)`, so D2 is available as its receive pin. A 3.3 V high level is just above the Uno's input threshold, and a level shifter can be added if the link proves unreliable.
+- **Available Uno pins:** D4, D5, D10–D13, A0–A3.
 
-### Safety rules (on the Uno, not only in the bot)
+### Safety, enforced on the Uno
 
-1. **Maximum run time** per command (for example 60 s), enforced by the Uno even if the NodeMCU crashes.
-2. **Cooldown:** no second run for the same zone within an hour.
-3. **Daily water cap** per zone.
-4. **Empty tank:** no pumping, and a Telegram alert.
-5. **No rise = stop:** if the moisture does not rise after pumping, stop automatic watering for that zone and alert. The cause could be a blocked tube, an empty tank or a leak.
-6. **Power loss:** all pumps start OFF.
+1. A hard **maximum run time** per command (for example 60 s), which holds even if the NodeMCU crashes.
+2. A **cooldown** of one hour per zone.
+3. A **daily volume limit** per zone.
+4. **No pumping when the tank is empty**, with an alert.
+5. **Stop on no response:** if moisture does not rise after pumping, the zone's automatic mode is suspended and an alert is sent. This catches a blocked line, an empty tank or a leak.
+6. All outputs **default to off** at power-up.
 
-### Modes (in ⚙️ Settings)
+### Operating modes (⚙️ Settings)
 
 | Mode | Behaviour |
 |---|---|
-| **Off** | Reminders only (as today) |
-| **Ask first** | "Big pots need water. Water now? ✅ / ❌" in the group |
-| **Automatic** | Waters by itself, then reports: "💧 Watered big pots (2 glasses) automatically" |
+| **Off** | Reminders only, as today |
+| **Ask first** | The bot asks the group for confirmation before watering |
+| **Automatic** | The bot waters and reports, for example "💧 Big pots watered automatically (2 glasses)" |
 
-Plus a manual **💧 Water now** button (5 s / 10 s / 20 s). The pumps are calibrated as **seconds per glass**, so the amounts stay "1 glass per pot" and "2 glasses per pot".
+A manual **💧 Water now** button (5, 10 or 20 s) will be available in every mode. Pumps are calibrated in **seconds per glass**, so the watering amounts stay in glasses per pot.
 
-### Sheet changes
+### Data model changes
 
-Waterings tab: new columns `Method` (manual / automatic / asked) and `Water (ml)`. A new `Pump Runs` tab will hold the zone, seconds, reason and the result.
+- The Waterings tab gains two columns: `Method` (manual, automatic or confirmed) and `Water (ml)`.
+- A new `Pump Runs` tab records the zone, duration, reason and result of every run.
 
-## Phase 3: mobile app 📱
+## Phase 3: mobile app
 
-### Suggested stack
+### Proposed stack
 
-| Part | Choice | Why |
+| Layer | Choice | Reason |
 |---|---|---|
-| App | **Flutter** | One code base for Android and iOS |
-| Live data and commands | **Firebase** (Realtime Database or Firestore) | The NodeMCU writes the live status, the app reads it instantly, and commands ("water now") go back the same way |
-| Push notifications | **Firebase Cloud Messaging** | Reminders on the phone even without Telegram |
-| History and charts | **The existing Google Sheet** through an Apps Script JSON API (`doGet`) | No migration: all data collected so far stays useful |
-| Sign-in | Firebase Authentication | Family members only, with admin and member roles like in the bot |
+| App | **Flutter** | A single code base for Android and iOS |
+| Live state and commands | **Firebase** (Realtime Database or Firestore) | Low-latency status, and a return channel for commands such as "water now" |
+| Push notifications | **Firebase Cloud Messaging** | Reminders on the phone without Telegram |
+| History and analytics | **The existing Google Sheet**, through an Apps Script JSON API | All the data collected so far stays usable, with no migration |
+| Authentication | Firebase Authentication | Family accounts with administrator and member roles |
 
-An alternative for live data is an **MQTT** broker, which is lighter on the ESP8266. Firebase is simpler for push notifications and sign-in.
+**MQTT** is an alternative for the live channel and is lighter on the ESP8266. Firebase gives push notifications and authentication with less custom work.
 
-### App screens
+### Screens
 
-1. **Home:** both zones as gauges, the state (fine / needs water / watered), and when and by whom they were last watered.
-2. **History:** moisture lines over days and months, watering markers, temperature.
-3. **Water:** "I watered" (manual) and "Water now" (with pumps).
-4. **Insights:** drying speed, prediction of the next watering, the effect of heat.
-5. **Settings:** alarm levels, calibration, notification level, quiet hours, watering mode (admin only).
+1. **Dashboard:** a gauge per zone, its state, and the time and person of the last watering.
+2. **History:** moisture over days and months, watering events, temperature.
+3. **Watering:** manual confirmation, and "water now" once the pumps are installed.
+4. **Insights:** drying rate, next-watering prediction, the effect of temperature.
+5. **Settings:** thresholds, calibration, notifications, quiet hours and watering mode (administrator only).
 
-### ESP8266 notes
+### Platform considerations
 
-- Memory is tight: Telegram and Google already need careful TLS use. Adding Firebase may need the **ESP32** (about 4 times the RAM), or an MQTT bridge instead of direct Firebase.
-- Moving the bot to an **ESP32** would also give more pins, so the Uno could later be dropped.
+- The ESP8266 is already close to its memory limit with two TLS services. Adding Firebase would likely mean moving to an **ESP32** (about four times the RAM), or using an MQTT bridge.
+- An ESP32 would also provide enough GPIO to drop the Uno in a later revision.
 
-## Ideas for later
+## Future ideas
 
-- Light sensor and a balcony temperature sensor
-- Rain forecast: skip a reminder when rain is coming
-- More zones (each extra sensor needs its own bus or a working address change)
+- A light sensor and an air temperature sensor on the balcony
+- Rain forecasts, to skip reminders when rain is expected
+- More zones, each on its own bus
 - Battery and solar power

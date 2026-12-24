@@ -1,21 +1,24 @@
 <div dir="rtl">
 
-# التركيب خطوة بخطوة
+# التثبيت والإعداد
 
-**[English](../en/setup.md)** · [رجوع للـREADME](../../README.ar.md)
+**[English](../en/setup.md)** · [العودة إلى الصفحة الرئيسية](../../README.ar.md)
 
-## 1. Arduino IDE
+هذه هي الخطوات التي أتّبعها لتشغيل النظام من البداية.
 
-1. نزّل **Arduino IDE 2**.
-2. ضيف بوردات الـESP8266: من *File ← Preferences ← Additional boards manager URLs* حط اللينك ده:
-   `https://arduino.esp8266.com/stable/package_esp8266com_index.json`، وبعدين نزّل **esp8266** من الـBoards Manager.
-3. من الـLibrary Manager نزّل **UniversalTelegramBot** (Brian Lough) و**ArduinoJson** (Benoit Blanchon).
+## 1. بيئة التطوير
 
-## 2. الأردوينو أونو
+1. ثبّت **Arduino IDE 2**.
+2. أضف دعم ESP8266: من *File ← Preferences ← Additional boards manager URLs* أضف الرابط
+   `https://arduino.esp8266.com/stable/package_esp8266com_index.json`، ثم ثبّت **esp8266** من Boards Manager.
+3. ثبّت المكتبتين التاليتين من Library Manager:
+   - **UniversalTelegramBot** (Brian Lough)
+   - **ArduinoJson** (Benoit Blanchon)
 
-1. افتح `firmware/uno_sensors/uno_sensors.ino`.
-2. اختار البوردة **Arduino Uno**، وارفع الكود.
-3. افتح الـSerial Monitor على **9600**. المفروض تشوف حاجة زي كده:
+## 2. برنامج Arduino Uno
+
+1. افتح `firmware/uno_sensors/uno_sensors.ino` واختر اللوحة **Arduino Uno**.
+2. ارفع البرنامج، ثم افتح Serial Monitor على سرعة **9600 باود**. الناتج المتوقع:
 
 ```
 === Uno sensor reader ===
@@ -24,63 +27,62 @@ Plug 0: sensor awake at 0x7
 M,360,288
 ```
 
-الحساس ممكن يرد على أي عنوان، والأونو بيلاقيه لوحده.
+يُكتشَف عنوان كل حساس تلقائيًا، فلا يلزم أن يكون `0x20`.
 
-## 3. بوت تليجرام
+## 3. بوت تيليجرام
 
-1. في تليجرام كلّم **@BotFather**: ابعت `/newbot`، واختار اسم، وانسخ الـ**توكن**.
-2. هات الـid بتاعك (مثلاً من **@userinfobot**). ده رقم **الأدمن**.
-3. علشان زراير القايمة تشتغل في الجروب: في @BotFather ابعت `/setprivacy`، واختار البوت، وبعدين **Disable**.
+1. أنشئ بوتًا عبر **@BotFather** (`/newbot`) واحتفظ بـ**الرمز (token)**.
+2. اعرف معرّف حسابك في تيليجرام (مثلًا عبر **@userinfobot**). هذا الحساب سيكون **المسؤول**.
+3. عطّل وضع الخصوصية في المجموعات لتعمل أزرار القائمة: أرسل `/setprivacy` إلى @BotFather، واختر البوت، ثم **Disable**.
 
-## 4. شيت جوجل
+## 4. سجلّ Google Sheets
 
-1. اعمل شيت جديد من [sheets.new](https://sheets.new)، وسمّيه مثلاً `Balcony Plants`.
-2. ادخل على *Extensions ← Apps Script*، وامسح الكود اللي موجود، والزق `google-sheets/Code.gs`.
-3. غيّر `SECRET` اللي فوق لكلمة سر طويلة من اختيارك، واعمل Save.
-4. اختار `setup` من القايمة اللي جنب **Run**، ودوس **Run**، ووافق على الصلاحيات. لو ظهرلك "Google hasn't verified this app"، دوس *Advanced ← Go to … (unsafe)*، لأن السكريبت بتاعك انت.
-5. دوس *Deploy ← New deployment*، ومن ⚙️ اختار *Web app*. **Execute as: Me**، و**Who has access: Anyone**. دوس Deploy وانسخ الـ**Web app URL**.
-6. اختبره: افتح اللينك في المتصفح، والمفروض تشوف `"Balcony logger is running"`. وفي الشيت اعمل Reload، وبعدين *Balcony ← Add a test reading*.
+1. أنشئ جدول بيانات من [sheets.new](https://sheets.new).
+2. افتح *Extensions ← Apps Script*، واستبدل الشيفرة الافتراضية بمحتوى `google-sheets/Code.gs`، ثم احفظ.
+3. اضبط `SECRET` في أعلى السكريبت على سلسلة عشوائية طويلة.
+4. اختر الدالة `setup` واضغط **Run**، ثم امنح الأذونات المطلوبة. سينشئ السكريبت خمس علامات تبويب: Readings وWaterings وAlerts وSensor Faults وDaily Summary.
+5. انشره كتطبيق ويب: *Deploy ← New deployment ←* ⚙️ *Web app*، مع **Execute as: Me** و**Who has access: Anyone**. احتفظ بـ**رابط تطبيق الويب**.
+6. تحقّق من النشر:
+   - فتح الرابط في المتصفح يجب أن يعرض `"Balcony logger is running"`.
+   - الأمر *Balcony ← Add a test reading* يجب أن يضيف صفًّا يتضمن درجة الحرارة.
 
-> لو غيّرت السكريبت بعدين، ادخل على *Deploy ← Manage deployments ← ✏️ ← New version*، علشان اللينك يفضل زي ما هو.
+> عند تعديل السكريبت، حدّث النشر الحالي (*Manage deployments ← ✏️ ← New version*) ليبقى الرابط كما هو.
 
-## 5. الـNodeMCU
+## 5. برنامج NodeMCU
 
-1. انسخ `firmware/balcony_bot/secrets.example.h` باسم `firmware/balcony_bot/secrets.h` واملاه:
+1. انسخ `firmware/balcony_bot/secrets.example.h` باسم `secrets.h` في المجلد نفسه، واملأ كل القيم:
 
-```cpp
-const char* WIFI_SSID = "اسم الواي فاي";
-const char* WIFI_PASS = "باسورد الواي فاي";
-#define BOT_TOKEN "التوكن من BotFather"
-#define CHAT_ID   "رقم حسابك في تليجرام (الأدمن)"
-const char* OTA_PASS  = "باسورد الرفع من الواي فاي";
-const char* SHEET_URL = "لينك الـWeb app";
-const char* SHEET_KEY = "نفس الـSECRET اللي في Code.gs";
-```
+   | الاسم | القيمة |
+   |---|---|
+   | `WIFI_SSID` و`WIFI_PASS` | اسم شبكة الواي فاي وكلمة مرورها |
+   | `BOT_TOKEN` | الرمز الذي حصلت عليه من @BotFather |
+   | `CHAT_ID` | معرّف حساب المسؤول في تيليجرام |
+   | `OTA_PASS` | كلمة مرور التحديث اللاسلكي |
+   | `SHEET_URL` | رابط تطبيق الويب في Apps Script |
+   | `SHEET_KEY` | السلسلة نفسها المستخدمة في `SECRET` داخل السكريبت، حرفًا بحرف |
 
-   اتأكد من علامات التنصيص: كل قيمة بتبدأ وبتخلص بـ`"`.
-
-2. اختار البوردة **NodeMCU 1.0 (ESP-12E Module)**، وارفع الكود بسلك الـUSB أول مرة.
-3. افتح الـSerial Monitor على **74880**. كل دقيقة هيكتب حاجة زي كده:
+2. اختر اللوحة **NodeMCU 1.0 (ESP-12E Module)** وارفع البرنامج عبر USB في المرة الأولى.
+3. افتح Serial Monitor على سرعة **74880 باود**. يظهر سطر حالة كل دقيقة:
 
 ```
 Uno 355 288 | heap 29496, biggest block 18536 | sheet queue 0
 ```
 
-4. المرات الجاية تقدر ترفع من الواي فاي: اختار البورت **balcony-bot**، واكتب `OTA_PASS`.
+4. بعد ذلك يمكن رفع البرنامج لاسلكيًا عبر المنفذ الشبكي **balcony-bot**.
 
-## 6. جروب العيلة
+## 6. مجموعة الأسرة
 
-1. اعمل جروب في تليجرام، وضيف فيه البوت والعيلة.
-2. من حسابك انت (الأدمن)، ابعت **`/setgroup`** جوه الجروب. كده التنبيهات هتيجي فيه.
-3. اختار اللغة لما البوت يسألك (🇪🇬 عربي / 🇬🇧 English). وتقدر تغيّرها بعدين من ⚙️ الإعدادات.
+1. أنشئ مجموعة في تيليجرام، ثم أضف إليها البوت وأفراد الأسرة.
+2. من حساب المسؤول، أرسل **`/setgroup`** داخل المجموعة، فتصبح التذكيرات تُرسَل إليها.
+3. اختر لغة الواجهة عند ظهور الطلب (🇪🇬 العربية / 🇬🇧 English). ويمكن تغييرها لاحقًا من ⚙️ الإعدادات.
 
 ## 7. المعايرة
 
-الرقم **بيزيد** كل ما التربة تبقى مبلولة أكتر، وكل حساس ليه رقم أساسي خاص بيه. اعمل معايرة لكل منطقة لوحدها:
+تزداد القيمة الخام مع ازدياد رطوبة التربة، ولكل حساس خط أساس خاص به، لذلك أعاير كل منطقة على حدة:
 
-1. لما التربة تبقى ناشفة ومحتاجة مية فعلاً: ⚙️ الإعدادات ← 📏 المعايرة ← **دي ناشفة**.
-2. اسقي، واستنى ربع ساعة، ودوس **دي مبلولة**.
+1. عندما تجفّ التربة إلى حدّ يستدعي الري: ⚙️ الإعدادات ← 📏 المعايرة ← **«دي ناشفة»**. يضبط ذلك حد التنبيه.
+2. اسقِ النبات، وانتظر 15 دقيقة، ثم اضغط **«دي مبلولة»**. يضبط ذلك حد "الرطوبة الكافية".
 
-وتقدر تظبط بدقة من 🎚 حدود التنبيه (±10 أو ±50، وبعدين 💾 حفظ).
+ويمكن أيضًا ضبط الحدود بخطوات ±10 أو ±50 من 🎚 حدود التنبيه، ثم الحفظ بـ💾 حفظ.
 
 </div>
