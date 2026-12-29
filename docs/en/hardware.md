@@ -139,4 +139,4 @@ Wire colour convention: **green = SDA, yellow = SCL, orange = sensor power, red 
 - I protect the electronics at the top of each sensor with **conformal coating**, or clear varnish under **heat-shrink tubing**. Hot glue also works and can be removed later.
 - If silicone is used, it must be **neutral-cure**. Acetoxy silicone (the kind that smells of vinegar) releases acetic acid that corrodes copper and solder.
 - The sensing section stays uncoated, because coating it would change the readings. I only seal its **cut edges**, so the fibreglass does not absorb water over time.
-- After coating, I recalibrate each zone from the bot (⚙️ Settings → 📏 Calibrate).
+- After coating, I recalibrate each zone from the bot (Settings → Calibrate).

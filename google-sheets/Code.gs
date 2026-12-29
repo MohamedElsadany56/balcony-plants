@@ -24,7 +24,8 @@ const ZONES = ['Shelves', 'Big pots'];
 const SHEETS = {
   'Readings': ['Time', 'Shelves raw', 'Big pots raw', 'Shelves state', 'Big pots state',
                'Shelves sensor', 'Big pots sensor', 'Shelves uptime %', 'Big pots uptime %',
-               'Shelves restarts', 'Big pots restarts', 'Temp °C', 'Humidity %', 'WiFi dBm', 'Uno link'],
+               'Shelves restarts', 'Big pots restarts', 'Temp °C', 'Humidity %', 'WiFi dBm', 'Uno link',
+               'Shelves outliers', 'Big pots outliers'],
   'Waterings': ['Time', 'Zone', 'Before', 'After', 'Rise', 'Hours since last', 'Watered by',
                 'Detected by', 'Temp °C', 'ID'],
   'Alerts': ['Time', 'Zone', 'Reading', 'Alarm level', 'Type', 'Watered after (min)', 'ID'],
@@ -81,12 +82,13 @@ function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
     if (body.key !== SECRET) return json({ ok: false, err: 'bad key' });
-    const items = body.items || [body];
+    const items = body.items || [];
     const done = [];
     items.forEach(function (it) {
       try { handle(it); done.push(it.id || it.type); }
       catch (err) { done.push('error: ' + err); }
     });
+    if (body.want === 'history') return historyText();
     return json({ ok: true, done: done });
   } catch (err) {
     return json({ ok: false, err: String(err) });
@@ -108,17 +110,31 @@ function handle(it) {
   }
 }
 
+/**
+ * The last 72 hourly readings as plain text, one per line: "unixTime,shelves,bigPots".
+ * The bot asks for this after a restart, so its drying forecast does not start from zero.
+ */
+function historyText() {
+  const rows = dataRows('Readings').slice(-72);
+  const lines = rows.filter(function (r) { return r[0] instanceof Date; }).map(function (r) {
+    return Math.round(r[0].getTime() / 1000) + ',' + (isNum(r[1]) ? r[1] : -1) + ',' + (isNum(r[2]) ? r[2] : -1);
+  });
+  return ContentService.createTextOutput(lines.join('\n')).setMimeType(ContentService.MimeType.TEXT);
+}
+
 // ---------------------------------------------------------------- handlers
 
-/** it: ts, s1, s2, state1, state2, sens1, sens2, up1, up2, rs1, rs2, rssi, link */
+/** it: ts, s1, s2, state1, state2, sens1, sens2, up1, up2, rs1, rs2, rssi, link, o1, o2 (outliers this hour) */
 function addReading(it) {
   const t = parseTs(it.ts);
   const w = weatherAt(t);
   sheet('Readings').appendRow([
     t, num(it.s1), num(it.s2), it.state1 || '', it.state2 || '',
     it.sens1 || '', it.sens2 || '', num(it.up1), num(it.up2),
-    num(it.rs1), num(it.rs2), w.temp, w.hum, isFinite(it.rssi) ? Number(it.rssi) : '', it.link || ''
+    num(it.rs1), num(it.rs2), w.temp, w.hum, isFinite(it.rssi) ? Number(it.rssi) : '', it.link || '',
+    num(it.o1), num(it.o2)
   ]);
+  ensureHeaders('Readings');
   maybeSummarizeYesterday(t);
 }
 
@@ -292,6 +308,13 @@ function testReading() {
 }
 
 // ---------------------------------------------------------------- helpers
+
+/** Adds new header names (for example the outlier columns) without touching the data. */
+function ensureHeaders(name) {
+  const sh = sheet(name), head = SHEETS[name];
+  if (sh.getRange(1, head.length).getValue() !== head[head.length - 1])
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#e8f0e8');
+}
 
 function sheet(name) {
   const sh = SpreadsheetApp.getActive().getSheetByName(name);

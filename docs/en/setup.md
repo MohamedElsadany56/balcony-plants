@@ -37,12 +37,12 @@ These are the steps I follow to bring the system up from scratch.
 2. Open *Extensions → Apps Script*, replace the sample code with `google-sheets/Code.gs`, and save.
 3. Set `SECRET` at the top of the script to a long random string.
 4. Select `setup` and press **Run**, then grant the requested permissions. The script creates five tabs: Readings, Waterings, Alerts, Sensor Faults and Daily Summary.
-5. Deploy it as a web app: *Deploy → New deployment →* ⚙️ *Web app*, with **Execute as: Me** and **Who has access: Anyone**. Keep the **Web app URL**.
+5. Deploy it as a web app: *Deploy → New deployment →* *Web app*, with **Execute as: Me** and **Who has access: Anyone**. Keep the **Web app URL**.
 6. Verify the deployment:
    - Opening the URL in a browser should return `"Balcony logger is running"`.
    - *Balcony → Add a test reading* should add a row that includes the temperature.
 
-> When the script changes, update the existing deployment (*Manage deployments → ✏️ → New version*) so the URL stays the same.
+> When the script changes, update the existing deployment (*Manage deployments → Edit → New version*) so the URL stays the same.
 
 ## 5. NodeMCU firmware
 
@@ -68,13 +68,17 @@ These are the steps I follow to bring the system up from scratch.
 
 1. Create a Telegram group, then add the bot and the family members.
 2. From the administrator account, send **`/setgroup`** inside the group. Reminders are then posted there.
-3. Choose the interface language when prompted (🇪🇬 العربية / 🇬🇧 English). It can be changed later in ⚙️ Settings.
+3. Choose the interface language when prompted (العربية / English). It can be changed later in Settings.
 
 ## 7. Calibration
 
-The raw value **rises** with soil moisture, and every sensor has its own baseline, so I calibrate each zone separately:
+Moisture is shown as a percentage between two reference readings per zone, and every sensor has its own baseline, so I calibrate each zone separately:
 
-1. When the soil is dry enough to need watering: ⚙️ Settings → 📏 Calibrate → **dry now**. This sets the alarm threshold.
-2. Water, wait 15 minutes, then press **wet now**. This sets the "well watered" threshold.
+1. **0 %:** hold the sensor in the air, then press Settings → the zone → **Sensor in the air now = 0%** (or send `/calair 1`).
+2. **100 %:** right after a thorough watering, press **Just watered now = 100%** (or send `/calwet 1`).
+3. **Alarm threshold:** set it with / in steps of 5 % (or send `/alarm 1 35`). The default is 35 %.
 
-Thresholds can also be adjusted in steps of ±10 or ±50 under 🎚 Alarm levels, then saved with 💾 Save.
+Every change is saved immediately. Zone `1` is the shelves and zone `2` the big pots.
+
+> After redeploying the Apps Script, I confirm that *Who has access* is still **Anyone**. Otherwise the board receives HTTP 401, which `/debug` reports.
+

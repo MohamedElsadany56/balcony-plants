@@ -9,12 +9,16 @@
 - [x] Notification policy: confirmation window, spaced reminders, quiet hours, fault debouncing
 - [x] Google Sheets logging: readings, waterings, reminders, faults, daily summary and weather
 - [x] Over-the-air firmware updates
+- [x] Moisture in percent with per-zone calibration, strict watering detection and outlier filtering
+- [x] Watering forecast with a heads-up 1 or 2 days before
+- [x] A typed command for every button, registered in Telegram's "/" menu
+- [x] Self-recovery: WiFi reconnection, memory checks, queue kept across restarts
 
 ## Next: statistics in the bot
 
 - A `/stats` command with a weekly summary: drying rate, watering frequency and attribution.
-- **Prediction** of the next watering from the drying rate and the temperature, for example "the big pots will need water tomorrow at about 15:00".
-- A weekly summary every Friday.
+- Taking the temperature into account in the forecast.
+- An optional weekly summary.
 - The Apps Script will expose these figures as JSON (`doGet`), so the bot and the mobile app use the same calculation.
 
 ## Phase 2: automatic watering
@@ -49,15 +53,15 @@ flowchart LR
 5. **Stop on no response:** if moisture does not rise after pumping, the zone's automatic mode is suspended and an alert is sent. This catches a blocked line, an empty tank or a leak.
 6. All outputs **default to off** at power-up.
 
-### Operating modes (⚙️ Settings)
+### Operating modes (Settings)
 
 | Mode | Behaviour |
 |---|---|
 | **Off** | Reminders only, as today |
 | **Ask first** | The bot asks the group for confirmation before watering |
-| **Automatic** | The bot waters and reports, for example "💧 Big pots watered automatically (2 glasses)" |
+| **Automatic** | The bot waters and reports, for example "Big pots watered automatically (2 glasses)" |
 
-A manual **💧 Water now** button (5, 10 or 20 s) will be available in every mode. Pumps are calibrated in **seconds per glass**, so the watering amounts stay in glasses per pot.
+A manual **Water now** button (5, 10 or 20 s) will be available in every mode. Pumps are calibrated in **seconds per glass**, so the watering amounts stay in glasses per pot.
 
 ### Data model changes
 

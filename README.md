@@ -1,22 +1,27 @@
-# 🌿 Balcony Plants: Smart Watering Reminder
+# Balcony Plants: Smart Watering Reminder
 
 **[النسخة العربية](README.ar.md)**
 
 I built this system to monitor the soil moisture of the plants on my balcony and to remind my family on **Telegram** when they need water. It records **who** watered each zone, logs every reading to **Google Sheets** together with the local weather, and is designed to grow into **automatic watering** and a **mobile app**.
 
-![Breadboard design](hardware/images/breadboard-angle.png)
+![Balcony layout](hardware/images/balcony-layout.png)
 
 ## Features
 
 | Feature | Description |
 |---|---|
-| 🌱 Two zones | Shelves (small pots) and big pots, each monitored by an HW-824 capacitive sensor |
-| 💬 Telegram bot | Button-driven interface in Arabic and English |
-| 👨‍👩‍👧 Family group | Reminders are posted to a shared group, and the bot records who watered ("🙋 I watered it") |
-| 🔕 Notification policy | A 30-minute confirmation window, reminders spaced at 1 h and 3 h (at most 3 per day), and quiet hours |
-| ⚠️ Fault reporting | A sensor must be unavailable for 30 minutes before a fault is reported, with at most one report every 6 hours |
-| 📊 Data logging | Hourly readings, watering events (who, before and after), reminders, sensor faults and a daily summary, with weather data for Sadat City |
-| 📶 OTA updates | Firmware updates over WiFi |
+| Two zones | Shelves (small pots) and big pots, each monitored by an HW-824 capacitive sensor |
+| Telegram bot | Button-driven interface in Arabic and English, with a typed command for every button |
+| Family group | Reminders are posted to a shared group, and the bot records who watered ("I watered it") |
+| Moisture in percent | Each zone is calibrated between "in the air" (0 %) and "just watered" (100 %), with its own alarm threshold |
+| Forecast | The drying rate since the last watering predicts when water will be needed, with a heads-up 1 or 2 days before |
+| Strict watering rule | A watering is recorded only when the sensor confirms a clear rise; a button press alone is not enough |
+| Outlier filtering | Sudden changes that come back are counted as outliers and ignored |
+| Notification policy | A 30-minute confirmation window, reminders spaced at 1 h and 3 h (at most 3 per day), and quiet hours |
+| Fault reporting | A sensor must be unavailable for 30 minutes before a fault is reported, with at most one report every 6 hours |
+| Data logging | Hourly readings, watering events (who, before and after), reminders, sensor faults and a daily summary, with weather data for Sadat City |
+| OTA updates | Firmware updates over WiFi |
+| Self-recovery | WiFi reconnection, memory checks, and safe restarts that keep queued data |
 
 ## Architecture
 
@@ -41,47 +46,47 @@ I split the work between two boards on purpose:
 
 ```
 firmware/
-  uno_sensors/       Arduino Uno: sensor acquisition
-  balcony_bot/       NodeMCU: Telegram bot, notifications, data logging
-  tools/             Diagnostic sketches: I2C address scan, wiring check
-google-sheets/       Apps Script for the logging spreadsheet
+  uno_sensors/ Arduino Uno: sensor acquisition
+  balcony_bot/ NodeMCU: Telegram bot, notifications, data logging
+  tools/ Diagnostic sketches: I2C address scan, wiring check
+google-sheets/ Apps Script for the logging spreadsheet
 hardware/
-  designs/           Interactive 3D designs (open in a browser)
-  images/            Renders of the designs
+  images/ Balcony layout (SVG and PNG)
 docs/
-  en/                English documentation
-  ar/                Arabic documentation
+  *.md English documentation (default)
+  ar/ Arabic documentation
 ```
 
 ## Documentation
 
 | Topic | English | العربية |
 |---|---|---|
-| Hardware, wiring and component choices | [hardware.md](docs/en/hardware.md) | [hardware.md](docs/ar/hardware.md) |
-| Installation and configuration | [setup.md](docs/en/setup.md) | [setup.md](docs/ar/setup.md) |
-| Software design | [how-it-works.md](docs/en/how-it-works.md) | [how-it-works.md](docs/ar/how-it-works.md) |
-| Technical findings | [lessons-learned.md](docs/en/lessons-learned.md) | [lessons-learned.md](docs/ar/lessons-learned.md) |
-| Roadmap: automatic watering and mobile app | [roadmap.md](docs/en/roadmap.md) | [roadmap.md](docs/ar/roadmap.md) |
+| Hardware, wiring and component choices | [hardware.md](docs/hardware.md) | [hardware.md](docs/ar/hardware.md) |
+| Installation and configuration | [setup.md](docs/setup.md) | [setup.md](docs/ar/setup.md) |
+| Software design | [how-it-works.md](docs/how-it-works.md) | [how-it-works.md](docs/ar/how-it-works.md) |
+| Technical findings | [lessons-learned.md](docs/lessons-learned.md) | [lessons-learned.md](docs/ar/lessons-learned.md) |
+| Roadmap: automatic watering and mobile app | [roadmap.md](docs/roadmap.md) | [roadmap.md](docs/ar/roadmap.md) |
 
 ## Quick start
 
-1. Assemble the circuit as described in [hardware.md](docs/en/hardware.md).
+1. Assemble the circuit as described in [hardware.md](docs/hardware.md).
 2. Upload `firmware/uno_sensors` to the Arduino Uno.
 3. Copy `firmware/balcony_bot/secrets.example.h` to `secrets.h`, fill in your values, and upload `firmware/balcony_bot` to the NodeMCU.
-4. Configure the spreadsheet and the Telegram group by following [setup.md](docs/en/setup.md).
+4. Configure the spreadsheet and the Telegram group by following [setup.md](docs/setup.md).
 
-> 🔒 `secrets.h` contains the WiFi password, the bot token and the spreadsheet key. It is excluded by `.gitignore` and must never be committed.
+> `secrets.h` contains the WiFi password, the bot token and the spreadsheet key. It is excluded by `.gitignore` and must never be committed.
 
 ## Roadmap
 
 - [x] Two-zone monitoring with Telegram reminders
 - [x] Button interface, Arabic/English, family group, watering attribution
 - [x] Google Sheets logging with weather data
-- [ ] Statistics and watering prediction in the bot
+- [x] Watering forecast with a heads-up, outlier filtering, typed commands
+- [ ] Statistics in the bot
 - [ ] **Automatic watering** with pumps or valves
 - [ ] **Mobile app**
 
-Details: [roadmap.md](docs/en/roadmap.md)
+Details: [roadmap.md](docs/roadmap.md)
 
 ## License
 
