@@ -8,6 +8,14 @@
 
 ![مخطط الشرفة](hardware/images/balcony-layout.png)
 
+## التركيب الفعلي
+
+| حساس في أصيص كبير | صندوق التحكم على الحائط | داخل الصندوق | داخل الصندوق ليلًا |
+|:---:|:---:|:---:|:---:|
+| <img src="hardware/photos/sensor-in-pot.jpg" width="200"> | <img src="hardware/photos/control-box-mounted.jpg" width="200"> | <img src="hardware/photos/control-box-inside.jpg" width="200"> | <img src="hardware/photos/control-box-inside-night.jpg" width="200"> |
+
+تتصل الحساسات عبر كابلات CAT5 (الصفراء) بصندوق توصيل محكم الغلق يضم Arduino Uno وNodeMCU والطرفيات اللولبية، ويغذّي محوّل 5 فولت واحد الصندوق من المقبس المجاور له.
+
 ## المزايا
 
 | الميزة | الوصف |
@@ -54,6 +62,7 @@ firmware/
 google-sheets/ سكريبت جدول التسجيل
 hardware/
   images/ مخطط الشرفة (SVG وPNG)
+  photos/ صور التركيب الفعلي
 docs/
   *.md التوثيق بالإنجليزية (الافتراضي)
   ar/ التوثيق بالعربية

@@ -6,6 +6,14 @@ I built this system to monitor the soil moisture of the plants on my balcony and
 
 ![Balcony layout](hardware/images/balcony-layout.png)
 
+## The installation
+
+| Sensor in a big pot | Control box on the wall | Inside the box | Inside the box, at night |
+|:---:|:---:|:---:|:---:|
+| <img src="hardware/photos/sensor-in-pot.jpg" width="200"> | <img src="hardware/photos/control-box-mounted.jpg" width="200"> | <img src="hardware/photos/control-box-inside.jpg" width="200"> | <img src="hardware/photos/control-box-inside-night.jpg" width="200"> |
+
+The sensors connect over CAT5 cables (yellow) to a sealed junction box that holds the Arduino Uno, the NodeMCU and the screw terminals. A single 5 V adapter powers the box from the outlet next to it.
+
 ## Features
 
 | Feature | Description |
@@ -52,6 +60,7 @@ firmware/
 google-sheets/ Apps Script for the logging spreadsheet
 hardware/
   images/ Balcony layout (SVG and PNG)
+  photos/ Photos of the installation
 docs/
   *.md English documentation (default)
   ar/ Arabic documentation
